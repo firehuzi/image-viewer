@@ -1,6 +1,6 @@
-# 交接文件 — Image Viewer V1.0（Phase 0–6 完成；Phase 7 主体完成，剩余交付项）
+# 交接文件 — Image Viewer V1.0（Phase 0–6 完成；Phase 7 交付完成，剩余验证与签名）
 
-**日期：** 2026-12-03
+**日期：** 2026-12-04（上一版 2026-12-03）
 **项目路径：** `D:\Projects\MicroToolsLab\image-viewer`
 **产品线：** Micro Tools Lab（刃研社旗下）
 **版本：** 1.0.0
@@ -13,7 +13,7 @@
 
 Windows 桌面图片浏览器 + 独立 CLI + Agent Skill，Tauri 2 + Rust，桌面与 CLI 共用一个核心。承诺：不修改、不移动、不上传原图；桌面与 CLI 对同一文件返回完全一致的格式与尺寸。
 
-V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动与单实例转发已回归。尚未达到"可干净发布"的状态：仓库卫生、代码签名、Skill 全链路、安装升级/卸载仍未处理。`info` / `open` 的路径契约偏差已修复，2026-12-04 宿主机 `cargo test` 93/93 通过。
+V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动与单实例转发已回归。代码已进 git，私有仓库 `https://github.com/firehuzi/image-viewer` 已推送，GitHub Actions 前三次运行全绿；`info` / `open` 路径契约偏差已修复，宿主机 `cargo test` 93/93 通过。仍未完成：代码签名、Agent Skill 真实全链路、安装升级/卸载/MSI 验证。
 
 ---
 
@@ -28,7 +28,7 @@ V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动�
 | 4 Agent Skill | 文件完成 | 7 文件 816 行；**未做真实 Agent 全链路** |
 | 5 集成证明 | 完成 | parity 3/3；`cargo tree` 手跑无 tauri |
 | 6 QA / 性能 | 完成 | 性能实测、只读抽样、权限手检 |
-| 7 交付 | 主体完成 | NSIS/MSI 已打包；NSIS 已安装；`open` 回归通过；5 文档 + 报告已写；**剩余项见 §7** |
+| 7 交付 | 完成（签名除外） | 打包、NSIS 安装、`open` 回归、文档/报告、git、GitHub、CI 均完成；代码签名与部分未测试项见 §7 |
 
 ### 最近一次代码改动
 
@@ -45,6 +45,13 @@ V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动�
 - `crates/cli/src/main.rs` 的 `run_info` / `run_open` 先对输入做 `std::path::absolute`，再 `read_info`、序列化与 spawn；错误项 `path` 也随之变成绝对路径。
 - `crates/cli/tests/cli.rs` 新增 3 个用例：`info` 相对路径输出绝对路径、`info` 缺失文件错误路径绝对、`open` 缺失文件错误路径绝对。
 - **已验证：** 2026-12-04 在 Windows 宿主机跑 `cargo test`，93 个全部通过；上述 3 个用例都在输出里（debug test profile）。
+
+**2026-12-04 交付收尾（git / GitHub / CI）。**
+
+- 提交顺序：`c2e6d36`（首次，141 文件）→ `8549614`（填 `tool.json.repo`、记录 run #1）→ `d530a0a`（补 run #2 记录）；三次都已推送到私有仓库 `https://github.com/firehuzi/image-viewer`，本地与 `origin/main` 同为 `d530a0a`。
+- `.github/workflows/ci.yml` 三个 job（rust / frontend / versions）；run #1（`c2e6d36`）、run #2（`8549614`）与 run #3（`d530a0a`）均全绿，链接见 `TESTING.md` §9.1。
+- `LICENSE`（MIT）、`tool.json`（1.0.0 / released，`repo` 已填）、`scripts/check-versions.mjs` 已入仓。
+- 本文档的 run #3 记录提交后会触发 run #4；该次仅验证文档提交，代码范围未变化。
 
 ---
 
@@ -123,6 +130,8 @@ cargo test --lib
 | `open` 冷启动 | 通过 | 进程数 0→1，JSON success |
 | `open` 单实例转发 | 通过 | 进程数保持 1，窗口置前，切到目标图 |
 | 版本 | 1.0.0 | CLI 与安装版 `ProductVersion` 一致 |
+| CI（GitHub Actions） | 前三次全绿 | run #1 / #2 / #3，2026-12-04，见 `TESTING.md` §9.1 |
+| git / 远端 | 已推送 | run #3 对应 `d530a0a`；本文提交后由 run #4 继续验证；`origin` = `https://github.com/firehuzi/image-viewer`（私有） |
 
 打包产物（2026-12-03 构建；2026-12-04 的路径改动未重新打包）：
 
@@ -222,9 +231,9 @@ contact-sheet 100           284.0 ms
 - `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`；`repo` 指向 `https://github.com/firehuzi/image-viewer`。
 - `scripts/check-versions.mjs`：校验四处版本一致，本地已跑通（并验证过不一致会退出 1）。
 - `.github/workflows/ci.yml`：rust（`cargo test` + 依赖树无 tauri）、frontend（`npm ci` / `test` / `build`）、versions 三个任务。
-- GitHub 私有仓库已建立并推送 `main`；首次 Actions 运行中三个 job 全部通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）。
+- GitHub 私有仓库已建立并推送 `main`；三次 Actions 运行（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041) / [run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991) / [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301)）三个 job 均全绿。
 
-仍待用户处理：
+仍待处理：
 
 - 安装包未做代码签名；Windows SmartScreen 可能提示。
 
@@ -318,9 +327,11 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 ## 11. 新会话开场
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）；需要细节时读五份文档与 `REPORT_V1.0.md`。
-2. 在 Windows 宿主机确认基线：`cargo test` 93（2026-12-04 已实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；后两项仍是 2026-12-03 记录，需要时重跑。
-3. 当前状态：Phase 0–6 完成；Phase 7 主体完成（打包、NSIS 安装、`open` 回归、内存单次复核、文档与报告、`info` / `open` 路径修复均完成）。剩余见 §7。
-4. 下一步优先补 Skill 全链路、安装生命周期或代码签名；git、GitHub 仓库、`tool.json`、LICENSE、版本脚本与 CI 已完成。
-5. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
-6. 用户负责在 Windows 上跑 cargo / npm / 安装包；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
-7. 实现中发现契约问题，先改任务书再改代码；不要重写任务书，不要先做 UI 装饰。
+2. **先看工作区是否干净：** run #3 对应提交 `d530a0a`；本文提交到 `origin/main` 后会触发 run #4。开工先跑 `git status`，不要把模板或未确认的外部改动一起提交。
+3. 基线：`cargo test` 93（2026-12-04 宿主机实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；Vitest 与 parity 是 2026-12-03 记录，需要时重跑。CI run #1 / #2 / #3 均全绿，见 `TESTING.md` §9.1。
+4. 当前状态：Phase 0–6 完成；Phase 7 交付完成（打包、NSIS 安装、`open` 回归、文档/报告、路径修复、LICENSE、`tool.json`、版本脚本、git、GitHub、CI）。剩余见 §7。
+5. 下一步优先级：代码签名（需要证书）> Agent Skill 真实全链路 > 安装升级/卸载/MSI 与 ACL。不要重复已完成项。
+6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
+7. 用户负责在 Windows 上跑 cargo / npm / 安装包；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
+8. 在沙箱里跑 `git status` 会在 `.git/index.lock` 留锁且 `rm` 被拒；先申请删除权限再删，否则宿主机 git 会被锁住。
+9. 实现中发现契约问题，先改任务书再改代码；不要重写任务书，不要先做 UI 装饰。
