@@ -294,6 +294,17 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 11. **其他 reparse point 类型未测试。** 自动化用例覆盖符号链接与 Windows junction；OneDrive 等云端占位文件的行为未验证，`is_symlink()` 可能不把它们视为链接。
 12. **桌面无权限目录未单独验证。** CLI 有一次手工记录；桌面侧只确认了"不崩溃"这一设计目标，未实际用受 ACL 保护的目录跑过。
 
+### 9.1 GitHub Actions 运行记录
+
+仓库为私有仓库（`https://github.com/firehuzi/image-viewer`），以下链接需要 GitHub 登录才能打开。
+
+| 运行 | 提交 | 范围 | 结果 |
+| --- | --- | --- | --- |
+| [run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041) | `c2e6d36` | 首次推送，`rust` / `frontend` / `versions` | 三个 job 全绿 |
+| [run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991) | `8549614` | 文档与 `tool.json` 更新后 | 三个 job 再次全绿 |
+
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。
+
 ---
 
 ## 10. 通过 / 部分 / 未完成一览
@@ -315,4 +326,4 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | Agent Skill 全链路 | 未测试 |
 | UI E2E | 未测试（V1.0 范围外） |
 | 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 首次 GitHub Actions，`rust` / `frontend` / `versions` 全绿） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 两次 GitHub Actions 运行，`rust` / `frontend` / `versions` 均全绿，见 §9.1） |

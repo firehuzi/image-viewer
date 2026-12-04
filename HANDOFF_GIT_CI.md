@@ -5,7 +5,7 @@
 **接手方：** Codex（在 Windows 宿主机操作）
 **目标：** 建远端仓库、首次推送、让 CI 真实跑通，并按实际结果更新文档与 `tool.json`。
 
-**执行状态（2026-12-04）：已完成。** 私有仓库已建立并推送 `main`；首次 GitHub Actions 的 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)），相关文档与 `tool.json.repo` 已按实际结果更新。
+**执行状态（2026-12-04）：已完成。** 私有仓库已建立并推送 `main`；首次 GitHub Actions 的 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)），相关文档与 `tool.json.repo` 已按实际结果更新。文档提交后的第二次运行同样全绿（[run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991)）。
 
 ---
 
