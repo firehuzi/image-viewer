@@ -70,7 +70,7 @@ SPEC §3 要求 `cargo tree -p image-viewer-cli` 不出现 `tauri` 或任何 UI 
 cargo tree -p image-viewer-cli | Select-String tauri
 ```
 
-预期输出为空。`.github/workflows/ci.yml` 的 `rust` 任务在每次 push / PR 上执行同一检查（`-match 'tauri'` 命中即失败）；仓库尚未建到 GitHub，这条 CI 还没实际跑过。
+预期输出为空。`.github/workflows/ci.yml` 的 `rust` 任务在每次 push / PR 上执行同一检查（`-match 'tauri'` 命中即失败）；2026-12-04 的首次 GitHub Actions 运行已实际通过。
 
 `src-tauri` 到仓库根是三级目录，path 依赖必须写成 `../../../crates/...`；写成 `../../crates/...` 会落到 `apps/crates`。
 
@@ -227,7 +227,7 @@ CLI 的 `--version` 由 `clap` 从 crate 版本生成；桌面 `app_version` 返
 - **路径比较用 `std::path::absolute`，不用 `canonicalize`。** 因此大小写、短名（8.3）与 verbatim 前缀的差异未在打包环境验证；输出冲突检查也是按绝对化后的路径比较。
 - **联系表按输入总数布局。** 失败项留空，不重排；V1.0 明确不做分页。
 - **扫描与 `info` 只读头部。** `animated` 仅对 GIF（帧计数）与 WebP（VP8X 标志）检测；PNG/JPEG 恒为 `false`；不做 EXIF，也不做旋转。
-- **依赖树检查已写进 CI。** `.github/workflows/ci.yml` 在 push / PR 时跑 `cargo tree -p image-viewer-cli` 并拒绝出现 tauri；仓库未建到 GitHub，尚未实际触发。
+- **依赖树检查已由 CI 验证。** `.github/workflows/ci.yml` 在 push / PR 时跑 `cargo tree -p image-viewer-cli` 并拒绝出现 tauri；2026-12-04 首次运行成功，日志明确输出无 tauri。
 
 ---
 

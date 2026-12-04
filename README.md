@@ -221,7 +221,7 @@ V1.0 不做图片旋转、主题切换、EXIF 解析、多级目录树、桌面�
 
 `thumbnails` 默认写入用户缓存，批量生成会填充 1 GiB LRU；需要干净输出时使用 `--no-cache`。预览通过全量字节的 data URL 传给 WebView，在大图（但在解码限制内）时 IPC 偏重。
 
-产品线目录用的 `tool.json` 已更新为 `1.0.0 / released`；`repo` 字段留空，等 GitHub 仓库建立后填写。
+产品线目录用的 `tool.json` 已更新为 `1.0.0 / released`；`repo` 字段指向私有仓库 `https://github.com/firehuzi/image-viewer`。
 
 ---
 

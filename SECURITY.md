@@ -164,4 +164,4 @@ browse / image_info / thumbnail / preview / clear_cache / app_version / take_pen
 - 头部检查与后续解码/读取之间存在 TOCTOU 窗口：本地并发修改文件可能让已检查的大小/头部与实际读取的内容不一致。这不是针对本地攻击者的防护目标。
 - 权限拒绝只有手工检查，无自动化测试。
 - 打包版内存已做一次目测复核（set-5000：约 155 MB → 201 MB，7 个进程），但没有 WebView2 heap snapshot 或重复测量；`csp = null` 未做安全评估。
-- 依赖树"无 tauri"检查已写进 `.github/workflows/ci.yml`，但仓库未建、CI 未实际运行；当前仍靠 workspace 结构与手跑命令保证。
+- 依赖树"无 tauri"检查已由 `.github/workflows/ci.yml` 的首次 GitHub Actions 运行实际验证（2026-12-04，`rust` job 成功）；workspace 结构仍是根本约束。

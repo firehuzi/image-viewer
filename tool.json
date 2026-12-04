@@ -10,7 +10,7 @@
     "desktop": "image-viewer-desktop.exe",
     "cli": "image-viewer"
   },
-  "repo": "",
+  "repo": "https://github.com/firehuzi/image-viewer",
   "license": "MIT",
   "privacy": "本地处理；不上传图片；不解析 EXIF；不修改原文件。"
 }

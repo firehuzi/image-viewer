@@ -219,14 +219,13 @@ contact-sheet 100           284.0 ms
 已完成（2026-12-04）：
 
 - `LICENSE`（MIT，Copyright (c) 2026 刃研社）。
-- `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`；`repo` 留空。
+- `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`；`repo` 指向 `https://github.com/firehuzi/image-viewer`。
 - `scripts/check-versions.mjs`：校验四处版本一致，本地已跑通（并验证过不一致会退出 1）。
 - `.github/workflows/ci.yml`：rust（`cargo test` + 依赖树无 tauri）、frontend（`npm ci` / `test` / `build`）、versions 三个任务。
+- GitHub 私有仓库已建立并推送 `main`；首次 Actions 运行中三个 job 全部通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）。
 
 仍待用户处理：
 
-- git 未初始化、未提交；GitHub 仓库未创建（建好后填 `tool.json.repo`）。
-- CI 从未在 GitHub 上实际运行，上面的 workflow 是"文件已写、未触发"。
 - 安装包未做代码签名；Windows SmartScreen 可能提示。
 
 ### 7.2 未测试项
@@ -259,10 +258,10 @@ contact-sheet 100           284.0 ms
 12. **dev 的 700 MB 峰值未定位**；打包版未复现，但测量方式未必一致。
 13. **安装包未签名；MSI 未安装；升级/卸载未测。**
 14. **Skill 未真实 Agent 调用。**
-15. **版本一致性已加脚本**：`scripts/check-versions.mjs` 校验根 Cargo、`package.json`、`tauri.conf.json`、`src-tauri/Cargo.toml`；本地跑通，CI 已调用但未在 GitHub 上触发。
+15. **版本一致性已由 CI 验证**：`scripts/check-versions.mjs` 校验根 Cargo、`package.json`、`tauri.conf.json`、`src-tauri/Cargo.toml`；2026-12-04 首次 GitHub Actions 的 `versions` job 通过。
 16. **`csp = null`**：当前不加载远程内容，但没有额外纵深防御，未做安全评估。
 17. **`tauri-plugin-fs` 出现在构建日志**，是 dialog 的传递依赖；未 `init()`，capabilities 无 `fs:*` 权限。
-18. **`tool.json` 已更新为 1.0.0 / released**；`repo` 仍为空，等 GitHub 仓库建立后填。
+18. **`tool.json` 已更新为 1.0.0 / released**；`repo` 已填为 `https://github.com/firehuzi/image-viewer`。
 
 ---
 
@@ -321,7 +320,7 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）；需要细节时读五份文档与 `REPORT_V1.0.md`。
 2. 在 Windows 宿主机确认基线：`cargo test` 93（2026-12-04 已实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；后两项仍是 2026-12-03 记录，需要时重跑。
 3. 当前状态：Phase 0–6 完成；Phase 7 主体完成（打包、NSIS 安装、`open` 回归、内存单次复核、文档与报告、`info` / `open` 路径修复均完成）。剩余见 §7。
-4. 先让用户选下一步：git 初始化/提交、GitHub 仓库、代码签名，或补 Skill 全链路 / 安装生命周期（`tool.json`、LICENSE、版本脚本、CI 文件已完成）。
+4. 下一步优先补 Skill 全链路、安装生命周期或代码签名；git、GitHub 仓库、`tool.json`、LICENSE、版本脚本与 CI 已完成。
 5. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
 6. 用户负责在 Windows 上跑 cargo / npm / 安装包；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
 7. 实现中发现契约问题，先改任务书再改代码；不要重写任务书，不要先做 UI 装饰。

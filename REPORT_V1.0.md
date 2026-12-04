@@ -13,7 +13,7 @@
 
 V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成；NSIS 包已在本机安装并启动，CLI 与安装版版本一致为 1.0.0。`open` 的桌面 exe 定位按实际安装结果修正后通过冷启动与单实例转发。
 
-仍存在的关键缺口：Agent Skill 未做真实全链路调用；升级、卸载、MSI 安装未测试；代码签名未配置；git / GitHub 仓库未建，CI 文件已写但从未运行。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，2026-12-04 在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.0 / released）、版本一致性脚本已补齐。以上未完成项均未被标为通过。
+仍存在的关键缺口：Agent Skill 未做真实全链路调用；升级、卸载、MSI 安装未测试；代码签名未配置。GitHub 私有仓库已建立，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，2026-12-04 在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.0 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
 
 | 交付门槛 | 结果 |
 | --- | --- |
@@ -259,6 +259,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - LICENSE（MIT，Copyright (c) 2026 刃研社）。
 - `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`。
 - `scripts/check-versions.mjs`：四处版本一致性校验，本地跑通（一致与不一致两种输入）。
+- GitHub 私有仓库 `https://github.com/firehuzi/image-viewer` 已建立并推送 `main`；首次 CI 三个 job 全绿。
 
 ### 部分完成
 
@@ -266,12 +267,10 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - 权限处理：CLI 有一次手工记录；桌面无权限目录未实测，无自动化。
 - 性能：单机、系统缓存偏乐观；无跨设备、冷磁盘、长时间测试。
 - 内存：一次目测，无 heap snapshot、无重复测量。
-- CI：`.github/workflows/ci.yml` 已写（rust / frontend / versions 三个任务），仓库未建，从未运行。
 - 安装生命周期：安装、启动、`open` 通过；升级、卸载、MSI 安装未测。
 
 ### 未完成
 
-- git 仓库未初始化，GitHub 仓库未创建（因此 CI 与 `tool.json.repo` 都还空着）。
 - 安装包代码签名未配置。
 - macOS 未实现（V1.0 范围外）。
 
@@ -290,7 +289,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 
 ## 12. 后续建议
 
-1. 初始化 git、创建 GitHub 仓库、填入 `tool.json.repo`；推送后确认 CI 三个任务实际跑通（workflow 文件已写，但从未运行）。
+1. git / GitHub 准备工作已完成：私有仓库已创建、`tool.json.repo` 已填写，首次 CI 的 `rust` / `frontend` / `versions` 三个任务均通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；后续推送继续以 Actions 结果为准。
 2. 用真实 Agent 跑通 Skill 三个工作流，记录一次完整调用与输出。
 3. 补安装生命周期测试：升级、卸载、MSI 安装；再决定是否做代码签名。
 4. 若后续再出现内存增长，做 WebView2 heap snapshot；预览的大文件 IPC 可考虑改 asset 协议。

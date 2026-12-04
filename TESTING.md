@@ -97,7 +97,7 @@ cd D:\Projects\MicroToolsLab\image-viewer
 cargo tree -p image-viewer-cli | Select-String tauri
 ```
 
-预期无输出。`.github/workflows/ci.yml` 的 `rust` 任务会在 push / PR 时执行同一检查；仓库尚未建到 GitHub，CI 尚未实际触发。
+预期无输出。`.github/workflows/ci.yml` 的 `rust` 任务会在 push / PR 时执行同一检查；2026-12-04 的首次 GitHub Actions 运行已实际通过，日志输出 `no tauri in the image-viewer-cli dependency tree`。
 
 版本一致性检查：
 
@@ -277,17 +277,17 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 
 ---
 
-## 9. 已知缺口（未测试 / 未完成）
+## 9. 已知缺口与 CI 验证记录
 
-以下项目**没有**通过验证，不应被报告为已完成：
+以下项目记录尚未完成的风险；原 CI 两个旧缺口已由首次运行解除，保留记录便于追溯：
 
 1. **安装后的升级与卸载未测试。** NSIS 已安装并完成启动与 `open` 回归（§5.1），但升级、卸载、开始菜单快捷方式、SmartScreen 提示、安装目录写权限未测；MSI 产物已生成但未安装。代码签名未配置。
 2. **打包版内存只有单次观察。** 155 MB → 201 MB / 7 进程是目测级别的一次结果（未记录具体读数工具），没有 WebView2 heap snapshot，也没有重复测量。
 3. **Agent Skill 未做真实全链路调用。** 7 个文件与源码契约已逐项核对，但没有从 Agent 视角跑过 `--version → scan → contact-sheet`。
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
 5. **权限拒绝只有一次手工记录**，无自动化用例。
-6. **依赖树"无 tauri"已写进 CI 但未在 GitHub 上运行。** `.github/workflows/ci.yml` 会拒绝依赖树出现 tauri；仓库未建，CI 从未触发。
-7. **版本一致性已有脚本，但 CI 未实际运行。** `scripts/check-versions.mjs` 本地跑通（一致 / 不一致两种输入都验证过）；GitHub Actions 未触发。
+6. **依赖树"无 tauri"已由 CI 实际验证。** 2026-12-04 首次 GitHub Actions 运行的 `rust` job 成功，日志明确输出无 tauri。
+7. **版本一致性已由 CI 实际验证。** 同日 `versions` job 成功，输出 `OK: 4 declarations agree on 1.0.0.`；脚本本地的一致 / 不一致输入测试仍保留。
 8. **性能只覆盖单机一次结果**，未做冷缓存、跨设备或长时间稳定性测试。
 9. **`std::path::absolute` 与 `canonicalize` 的差异**（大小写、短名、verbatim 前缀）未在打包环境验证。
 10. **macOS** 未实现，也未测试。
@@ -314,5 +314,5 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
 | Agent Skill 全链路 | 未测试 |
 | UI E2E | 未测试（V1.0 范围外） |
-| 版本一致性脚本 | 完成（本地跑通；CI 未触发） |
-| CI（依赖树 / 测试 / 版本） | 文件已写；仓库未建，未运行 |
+| 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 首次 GitHub Actions，`rust` / `frontend` / `versions` 全绿） |
