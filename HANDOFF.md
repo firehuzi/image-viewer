@@ -15,7 +15,7 @@
 2. **共存修复已构建，并在 1.0.1 上通过 A/B 复测。** 先 NSIS 后 MSI 时 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后 MSI 主程序哈希不变、`open` 走 `PROGRAMFILES`；先 MSI 后 NSIS 时两份真并存、交叉卸载无连带删除（`TESTING.md` §5.10）。
 3. **全套测试已在 1.0.1 构建后重跑**：`cargo test` 93/93、`npm run test` 44/44、parity 3/3、`verify-skill.ps1` 78/78；`SHA256SUMS.txt` 四条哈希与产物一致。
 4. **当前机器已回到未安装状态（2026-12-04 运行中卸载后复核）**：`%LOCALAPPDATA%\Image Viewer` 不存在，ARP 0 条，快捷方式 0，应用进程 0；`open` 返回 `APP_NOT_FOUND`、退出码 2。缓存保留 6,080 文件 / 28,957,450 B；`HKCU\Software\Micro Tools Lab\Image Viewer` 仍保留默认值与 `Installer Language`。安装与卸载记录见 `TESTING.md` §5.11–§5.12。
-5. **最新代码/配置提交为 `dfc69e4`（安装验收文档 + `.gitattributes`），已推送 `origin/main`；CI run #11 的 `rust` / `frontend` / `versions` 三个 job 全绿。** 此前 `4178eb1` 为 run #8；`efdbd0b`、`5fadc2a` 触发的纯文档运行（#9、#10）按约定不登记。工作区只剩记录 run #11 的纯文档改动。
+5. **最新代码/配置提交为 `dfc69e4`（安装验收文档 + `.gitattributes`），已推送 `origin/main`；CI run #11 的 `rust` / `frontend` / `versions` 三个 job 全绿。** 此前 `4178eb1` 为 run #8；`efdbd0b`、`5fadc2a` 触发的纯文档运行（#9、#10）按约定不登记。记录 run #11 的纯文档提交 `c24b2f8` 已推送，该提交触发的 run #12 按约定不登记；工作区干净。
 
 ---
 
@@ -37,7 +37,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
   - 文档：`HANDOFF.md`、`TESTING.md`、`README.md`、`REPORT_V1.0.md`、`SECURITY.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`docs/ACCEPTANCE_INSTALL.md`、`docs/SPEC_V1.1.md`（§2.1）。
   - 新增：`scripts/release-hashes.ps1`、`apps/desktop/src-tauri/wix/main.wxs`、`SHA256SUMS.txt`。
   - 代码/配置：四处版本 1.0.1、两个 `Cargo.lock`、`tauri.conf.json` 的 `wix.template`、`crates/cli/tests/cli.rs`、`apps/desktop/src/App.tsx`、`scripts/verify-skill.ps1`、`tool.json`（1.0.1 / released）。
-- **CI 规则：** 纯文档提交触发的新运行不逐条登记（run #5、#7 未登记）；含代码或脚本的提交按实际结果登记，最后一条为 run #8（`4178eb1`）。登记表见 `TESTING.md` §9.1。
+- **CI 规则：** 纯文档提交触发的新运行不逐条登记（run #5、#7、#9、#10、#12 未登记）；含代码、脚本或影响 checkout / CI 的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记，最后一条为 run #11（`dfc69e4`）。登记表见 `TESTING.md` §9.1。
 
 | 运行 | 提交 | 结果 |
 | --- | --- | --- |
@@ -423,7 +423,7 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 ## 12. 新会话开场
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）与 `docs/ACCEPTANCE_INSTALL.md`；安装验收的实测细节在 `TESTING.md` §5.2–§5.12。
-2. 先跑 `git status`：最新代码/配置提交为 `dfc69e4`，已推送 `origin/main`，CI run #11 全绿（`TESTING.md` §9.1）；其后可能还有记录 run #11 的纯文档提交，实际 HEAD 以 `git log -1` 为准。`dfc69e4` 包含安装验收文档、运行中卸载记录与 `.gitattributes`；`.gitattributes` 固定 `SHA256SUMS.txt` 为 CRLF，当前哈希内容无变化。
+2. 先跑 `git status`：最新代码/配置提交为 `dfc69e4`，已推送 `origin/main`，CI run #11 全绿（`TESTING.md` §9.1）；其后为记录 run #11 的纯文档提交 `c24b2f8`（触发 run #12，按约定不登记），实际 HEAD 以 `git log -1` 为准。`dfc69e4` 包含安装验收文档、运行中卸载记录与 `.gitattributes`；`.gitattributes` 固定 `SHA256SUMS.txt` 为 CRLF，当前哈希内容无变化。
 3. 基线（均为 1.0.1 构建后）：`cargo test` 93、`npm run test` 44、`cd src-tauri && cargo test --lib` 3、`verify-skill.ps1` 78/78（2026-12-04 宿主机）；CI run #1–#4、#6、#8、#11 全绿；Skill 真实 Codex 调用通过（`TESTING.md` §9.2）。
 4. 机器状态（2026-12-04 运行中卸载后复核）：**未安装。** `%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 与 `C:\Program Files\Image Viewer` 均不存在，ARP 0 条，快捷方式 0，进程 0；缓存保留 6,080 文件 / 28,957,450 B。`HKCU\Software\Micro Tools Lab\Image Viewer` 仍存在，剩默认值 `C:\Users\xheih\AppData\Local\Image Viewer` 与 `Installer Language`。开工前仍先 `Test-Path` 上述三处目录与键确认。产物：NSIS / MSI / 桌面 exe / CLI 均为 1.0.1，哈希见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`；1.0.0 旧包仍在 bundle 目录但仅作历史。
 5. 下一步优先级：多用户验证 > 需要时补捕 F5 交互细节。运行中卸载结果已在 §5.12 记录；SmartScreen / UAC / 向导已测（§5.11），`/D` 已决定跳过（清单 §C3）；B 轮可选的"残键下维护安装"因 UAC 取消未执行。共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。代码签名已决定暂缓（成本，§8.1）。
