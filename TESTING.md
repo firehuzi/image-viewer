@@ -107,6 +107,16 @@ node scripts\check-versions.mjs
 
 预期打印四处声明并输出 `OK: 4 declarations agree on 1.0.0.`；不一致时列出冲突版本并退出 1。脚本已在 Linux 沙箱的 Node 22.23.5 上跑过（一致与不一致两种输入）。
 
+Skill 契约自检（先 `cargo build --release`）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
+```
+
+在临时目录生成三组夹具：主目录 7 个文件（5 张可读图含一个带空格文件名、`notes.txt`、一个子目录）、partial 目录（1 张可读图 + 1 张只有 PNG 签名的损坏图）、空目录。按 `skills/image-viewer/` 文档逐条调用 `--version` / `scan` / `info` / `find` / `thumbnails` / `contact-sheet`，断言 JSON 契约：字段与数值、绝对路径正斜杠、字节序排序、partial 与 truncated 语义、错误码与退出码、stderr 默认为空、原图哈希与 mtime 不变。全部通过时最后一行是 `ALL PASS (N/N)`；失败逐条打印 `FAIL`，退出码 1。**该脚本只验证 CLI 契约，不等于真实 Agent 调用。2026-12-04 宿主机执行：首跑 74 项 70 通过（partial 目录误放进主夹具导致递归扫描 3 项错；truncated warning 断言 1 项错），修正夹具与断言后重跑 `ALL PASS (78/78)`。**
+
+真实 Agent 调用仍是单独一步：把 `skills/image-viewer/` 放进一个实际 Agent 的 skills 目录，给它一个夹具目录，要求"确认版本 → 统计图片数量与格式 → 生成一张联系表"。验收点：第一条命令是 `image-viewer --version`；只用 Skill 文档里的命令；不调用 `open`；不移动、不修改原图；结论只引用 CLI JSON 字段，不描述画面内容。结果记入 §10 一览表。
+
 ---
 
 ## 4. 自动化覆盖明细
@@ -283,7 +293,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 
 1. **安装后的升级与卸载未测试。** NSIS 已安装并完成启动与 `open` 回归（§5.1），但升级、卸载、开始菜单快捷方式、SmartScreen 提示、安装目录写权限未测；MSI 产物已生成但未安装。代码签名未配置。
 2. **打包版内存只有单次观察。** 155 MB → 201 MB / 7 进程是目测级别的一次结果（未记录具体读数工具），没有 WebView2 heap snapshot，也没有重复测量。
-3. **Agent Skill 未做真实全链路调用。** 7 个文件与源码契约已逐项核对，但没有从 Agent 视角跑过 `--version → scan → contact-sheet`。
+3. **Agent Skill 未做真实 Agent 调用。** CLI 契约自检 `scripts/verify-skill.ps1` 2026-12-04 在宿主机通过 78/78；但仍没有从 Agent 视角跑过 `--version → scan → contact-sheet`。
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
 5. **权限拒绝只有一次手工记录**，无自动化用例。
 6. **依赖树"无 tauri"已由 CI 实际验证。** 2026-12-04 首次 GitHub Actions 运行的 `rust` job 成功，日志明确输出无 tauri。
@@ -325,7 +335,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | NSIS 安装 / 启动 / `open` 回归 | 通过（2026-12-03） |
 | 升级 / 卸载 / MSI 安装 | 未测试 |
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
-| Agent Skill 全链路 | 未测试 |
+| Agent Skill 全链路 | 部分（CLI 契约自检 78/78；真实 Agent 调用未测试） |
 | UI E2E | 未测试（V1.0 范围外） |
 | 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
 | CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 四次 GitHub Actions 运行，`rust` / `frontend` / `versions` 均全绿，见 §9.1；此后纯文档提交不逐条登记） |

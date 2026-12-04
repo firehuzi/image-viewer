@@ -18,7 +18,7 @@ Micro Tools Lab（刃研社旗下产品线）的 Windows 桌面图片浏览器�
 | CLI（六命令） | 完成 | 36 个黑盒测试通过；信封 / 退出码 / stdout 分离均有测试 |
 | Desktop（Tauri 2 + React/TS） | 功能完成 | `npm run test` 44 个通过；`npm run build` 通过；手工冒烟 9/9（见 TESTING.md） |
 | 桌面 / CLI 一致性 | 完成 | `src-tauri` parity 测试 3/3；`cargo tree -p image-viewer-cli` 无 tauri（手跑） |
-| Agent Skill | 文件完成 | 7 个文件；**未做真实 Agent 全链路调用验证** |
+| Agent Skill | 文件完成 | 7 个文件；契约自检 78/78；**真实 Agent 调用未验证** |
 | 性能实测 | 完成 | 数字见 [TESTING.md](TESTING.md)，仅代表本机一次结果 |
 | 安装包（NSIS / MSI） | 已构建并安装 | 2026-12-03 NSIS 安装成功；MSI 已生成但未安装 |
 | `open` 定位与单实例回归 | 通过 | 冷启动 0→1；运行中转发进程数保持 1；CLI 与安装版版本均为 1.0.0 |
@@ -152,7 +152,7 @@ image-viewer --version
 
 失败即报告"未安装"，不猜测路径。三个工作流：扫描目录、按尺寸 / 格式筛选、生成联系表。
 
-注意：参数、字段与错误码已与源码逐项核对，但**尚未从真实 Agent 视角跑过完整链路**，见 [TESTING.md](TESTING.md)。
+注意：参数、字段与错误码已与源码逐项核对，`scripts/verify-skill.ps1` 契约自检 78/78 通过（2026-12-04），但**尚未从真实 Agent 视角跑过完整链路**，见 [TESTING.md](TESTING.md)。
 
 ---
 

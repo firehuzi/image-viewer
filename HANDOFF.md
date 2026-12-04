@@ -25,7 +25,7 @@ V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动�
 | 1 Shared Core | 完成 | 4 个核心 crate；Rust 93 测试（含 CLI） |
 | 2 CLI | 完成 | 六命令；信封/退出码/缓存/`open` |
 | 3 Desktop | 完成 | 44 Vitest；手工冒烟 9/9；`npm run build` 通过 |
-| 4 Agent Skill | 文件完成 | 7 文件 816 行；**未做真实 Agent 全链路** |
+| 4 Agent Skill | 文件完成 | 7 文件 816 行；契约自检 78/78；**真实 Agent 调用未做** |
 | 5 集成证明 | 完成 | parity 3/3；`cargo tree` 手跑无 tauri |
 | 6 QA / 性能 | 完成 | 性能实测、只读抽样、权限手检 |
 | 7 交付 | 完成（签名除外） | 打包、NSIS 安装、`open` 回归、文档/报告、git、GitHub、CI 均完成；代码签名与部分未测试项见 §7 |
@@ -79,13 +79,14 @@ image-viewer/
 │   ├── image-scanner/          13 tests（含 Windows junction）
 │   ├── thumbnail-engine/       12 tests
 │   ├── sheet-engine/            6 tests
-│   └── cli/                    33 black-box tests
+│   └── cli/                    36 black-box tests
 ├── apps/desktop/               Tauri 2 + React/TS + Vite；src/lib 4 个 *.test.ts（44 用例）
 │   └── src-tauri/              独立 workspace；lib.rs 末 parity_tests（3 个）
 ├── scripts/
 │   ├── make-smoke-fixtures.ps1 冒烟夹具
 │   ├── bench-phase6.ps1        性能实测
-│   └── check-versions.mjs      四处版本一致性校验
+│   ├── check-versions.mjs      四处版本一致性校验
+│   └── verify-skill.ps1        Skill 契约自检（未在宿主机运行）
 ├── .github/workflows/ci.yml    CI：cargo test / 依赖树 / 前端 / 版本
 ├── LICENSE                     MIT
 ├── skills/image-viewer/        SKILL.md + references×3 + examples×3（7 文件 816 行）
@@ -124,6 +125,7 @@ cargo test --lib
 | Vitest | 44 通过 | 2026-12-03 宿主机记录；未在沙箱重跑 |
 | parity `cargo test --lib` | 3 通过 | 2026-12-03 宿主机记录；桌面代码未改 |
 | `npm run build` | 通过 | `tsc --noEmit && vite build` |
+| Skill 契约自检 | 78/78 | `scripts/verify-skill.ps1`，2026-12-04 宿主机；真实 Agent 调用未做 |
 | 手工冒烟 | 9/9 | 目测，非 E2E |
 | 打包 | NSIS + MSI | release 编译约 1m22s |
 | NSIS 安装 / 启动 | 通过 | per-user |
@@ -239,7 +241,7 @@ contact-sheet 100           284.0 ms
 
 ### 7.2 未测试项
 
-- Agent Skill 真实全链路：`--version → scan → contact-sheet`；目前只做了文件与契约核对。
+- Agent Skill 真实全链路：`--version → scan → contact-sheet`。`scripts/verify-skill.ps1`（六个命令的 JSON/退出码/只读断言）2026-12-04 宿主机跑通 `ALL PASS (78/78)`；首跑 70/74 暴露的夹具与断言错误已修。**真实 Agent 调用仍未做。**
 - 安装升级、卸载、MSI 安装、开始菜单快捷方式、安装目录 ACL。
 - 权限拒绝自动化；桌面无权限目录。
 - WebView2 heap snapshot；打包版内存重复测量。
@@ -266,7 +268,7 @@ contact-sheet 100           284.0 ms
 11. **打包版内存只有单次目测**（155 → 201 MB / 7 进程），无 heap snapshot。
 12. **dev 的 700 MB 峰值未定位**；打包版未复现，但测量方式未必一致。
 13. **安装包未签名；MSI 未安装；升级/卸载未测。**
-14. **Skill 未真实 Agent 调用。**
+14. **Skill 未真实 Agent 调用。** 契约自检 `scripts/verify-skill.ps1` 2026-12-04 宿主机 78/78 通过；真实 Agent 全链路仍未做。
 15. **版本一致性已由 CI 验证**：`scripts/check-versions.mjs` 校验根 Cargo、`package.json`、`tauri.conf.json`、`src-tauri/Cargo.toml`；2026-12-04 首次 GitHub Actions 的 `versions` job 通过。
 16. **`csp = null`**：当前不加载远程内容，但没有额外纵深防御，未做安全评估。
 17. **`tauri-plugin-fs` 出现在构建日志**，是 dialog 的传递依赖；未 `init()`，capabilities 无 `fs:*` 权限。
@@ -328,7 +330,7 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）；需要细节时读五份文档与 `REPORT_V1.0.md`。
 2. **先看工作区是否干净：** 最后记录的提交是 `be573e0`（run #4）；此后纯文档提交触发的新运行不逐条登记。开工先跑 `git status`，不要把模板或未确认的外部改动一起提交。
-3. 基线：`cargo test` 93（2026-12-04 宿主机实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；Vitest 与 parity 是 2026-12-03 记录，需要时重跑。CI run #1–#4 均全绿（此后纯文档提交不逐条登记），见 `TESTING.md` §9.1。
+3. 基线：`cargo test` 93（2026-12-04 宿主机实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；Vitest 与 parity 是 2026-12-03 记录，需要时重跑。CI run #1–#4 均全绿（此后纯文档提交不逐条登记），见 `TESTING.md` §9.1；Skill 契约自检 78/78（2026-12-04 宿主机）。
 4. 当前状态：Phase 0–6 完成；Phase 7 交付完成（打包、NSIS 安装、`open` 回归、文档/报告、路径修复、LICENSE、`tool.json`、版本脚本、git、GitHub、CI）。剩余见 §7。
 5. 下一步优先级：代码签名（需要证书）> Agent Skill 真实全链路 > 安装升级/卸载/MSI 与 ACL。不要重复已完成项。
 6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
