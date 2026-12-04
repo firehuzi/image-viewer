@@ -60,3 +60,56 @@ export function zoomAtPoint(
 export function steppedScale(scale: number, zoomIn: boolean): number {
   return clampScale(zoomIn ? scale * ZOOM_STEP : scale / ZOOM_STEP);
 }
+
+// --- View rotation (SPEC_V1.2 §2): 90° steps, display only ---
+
+export type Rotation = 0 | 90 | 180 | 270;
+
+/** Snap any angle to the nearest 90° step inside [0, 360). */
+export function normalizeAngle(angle: number): Rotation {
+  if (!Number.isFinite(angle)) return 0;
+  const snapped = Math.round(angle / 90) * 90;
+  return (((snapped % 360) + 360) % 360) as Rotation;
+}
+
+export function rotateBy(current: number, delta: number): Rotation {
+  return normalizeAngle(current + delta);
+}
+
+/** Pixel size of the image as displayed after rotation (90°/270° swap axes). */
+export function rotatedSize(
+  width: number,
+  height: number,
+  angle: number
+): { width: number; height: number } {
+  const rotation = normalizeAngle(angle);
+  return rotation === 90 || rotation === 270
+    ? { width: height, height: width }
+    : { width, height };
+}
+
+/** `fitScale` that accounts for the rotated bounding box. */
+export function fitScaleForAngle(
+  containerWidth: number,
+  containerHeight: number,
+  imageWidth: number,
+  imageHeight: number,
+  angle: number
+): number {
+  const size = rotatedSize(imageWidth, imageHeight, angle);
+  return fitScale(containerWidth, containerHeight, size.width, size.height);
+}
+
+/** Rotation keeps the current zoom but recentres the image. */
+export function centeredTransform(transform: ViewTransform): ViewTransform {
+  return { ...transform, tx: 0, ty: 0 };
+}
+
+/** Title marker for a non-zero view rotation. */
+export function rotationLabel(angle: number): string {
+  const rotation = normalizeAngle(angle);
+  if (rotation === 90) return "↻ 90°";
+  if (rotation === 180) return "↻ 180°";
+  if (rotation === 270) return "↺ 90°";
+  return "";
+}

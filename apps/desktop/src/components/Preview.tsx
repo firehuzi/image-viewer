@@ -8,10 +8,15 @@ import { describeError, getPreview } from "../api";
 import type { ImageItem, PreviewData } from "../types";
 import { basename } from "../lib/sortFilter";
 import {
+  centeredTransform,
   fitScale,
+  fitScaleForAngle,
   IDENTITY,
+  rotateBy,
+  rotationLabel,
   steppedScale,
   zoomAtPoint,
+  type Rotation,
   type ViewTransform,
 } from "../lib/zoom";
 
@@ -31,6 +36,8 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [transform, setTransform] = useState<ViewTransform>(IDENTITY);
+  // View-only rotation (SPEC_V1.2 §2): per image, per preview, never written back.
+  const [angle, setAngle] = useState<Rotation>(0);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ x: number; y: number; tx: number; ty: number } | null>(
@@ -75,7 +82,8 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Fit whenever the image loads or the stage size changes.
+  // Fit whenever the image loads or the stage size changes. Rotation does not
+  // re-fit: the current scale survives and only the pan is re-centred.
   useEffect(() => {
     if (!data) return;
     setTransform({
@@ -84,6 +92,36 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
       ty: 0,
     });
   }, [data, stageSize.width, stageSize.height]);
+
+  // Every new image starts unrotated, including when stepping back to one.
+  useEffect(() => {
+    setAngle(0);
+  }, [item.path]);
+
+  function rotate(delta: number) {
+    setAngle((previous) => rotateBy(previous, delta));
+    setTransform(centeredTransform);
+  }
+
+  function resetRotation() {
+    setAngle(0);
+    setTransform(centeredTransform);
+  }
+
+  function fitToStage() {
+    if (!data) return;
+    setTransform({
+      scale: fitScaleForAngle(
+        stageSize.width,
+        stageSize.height,
+        data.width,
+        data.height,
+        angle
+      ),
+      tx: 0,
+      ty: 0,
+    });
+  }
 
   // Wheel zoom, anchored at the pointer. Native listener so preventDefault
   // reliably stops the webview's own scroll.
@@ -146,22 +184,30 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
           break;
         case "0":
           event.preventDefault();
-          if (data) {
-            setTransform({
-              scale: fitScale(
-                stageSize.width,
-                stageSize.height,
-                data.width,
-                data.height
-              ),
-              tx: 0,
-              ty: 0,
-            });
-          }
+          fitToStage();
           break;
         case "1":
           event.preventDefault();
           setTransform({ scale: 1, tx: 0, ty: 0 });
+          break;
+        case "[":
+          if (event.ctrlKey) {
+            event.preventDefault();
+            rotate(-90);
+          }
+          break;
+        case "]":
+          if (event.ctrlKey) {
+            event.preventDefault();
+            rotate(90);
+          }
+          break;
+        case "r":
+        case "R":
+          if (!event.ctrlKey && !event.metaKey) {
+            event.preventDefault();
+            resetRotation();
+          }
           break;
         default:
           break;
@@ -177,6 +223,7 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
     data,
     stageSize.width,
     stageSize.height,
+    angle,
   ]);
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -209,6 +256,7 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
         <div className="preview__title" title={item.path}>
           {basename(item.path)}
           {data ? ` — ${data.width}×${data.height}` : ""}
+          {angle ? ` ${rotationLabel(angle)}` : ""}
         </div>
         <div className="preview__controls">
           <button
@@ -257,24 +305,7 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
           >
             放大
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              if (data) {
-                setTransform({
-                  scale: fitScale(
-                    stageSize.width,
-                    stageSize.height,
-                    data.width,
-                    data.height
-                  ),
-                  tx: 0,
-                  ty: 0,
-                });
-              }
-            }}
-          >
+          <button type="button" className="btn" onClick={fitToStage}>
             适应窗口
           </button>
           <button
@@ -283,6 +314,21 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
             onClick={() => setTransform({ scale: 1, tx: 0, ty: 0 })}
           >
             原始尺寸
+          </button>
+          <span className="preview__sep" />
+          <button type="button" className="btn" onClick={() => rotate(-90)}>
+            逆时针
+          </button>
+          <button type="button" className="btn" onClick={() => rotate(90)}>
+            顺时针
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={resetRotation}
+            disabled={angle === 0}
+          >
+            复位
           </button>
           <span className="preview__sep" />
           <button type="button" className="btn btn--primary" onClick={onClose}>
@@ -306,7 +352,7 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
             alt={basename(item.path)}
             draggable={false}
             style={{
-              transform: `translate(-50%, -50%) translate(${transform.tx}px, ${transform.ty}px) scale(${transform.scale})`,
+              transform: `translate(-50%, -50%) translate(${transform.tx}px, ${transform.ty}px) rotate(${angle}deg) scale(${transform.scale})`,
             }}
           />
         ) : loading ? (
@@ -317,7 +363,7 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
       </div>
 
       <div className="preview__hintbar">
-        ← / → 上一张 / 下一张 · + / - 缩放 · 0 适应窗口 · 1 原始尺寸 · Esc 返回网格
+        ← / → 上一张 / 下一张 · + / - 缩放 · 0 适应窗口 · 1 原始尺寸 · Ctrl+[ / Ctrl+] 旋转 · R 复位 · Esc 返回网格
       </div>
     </div>
   );

@@ -89,7 +89,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 **关键发现：** NSIS 安装时会把 `$INSTDIR` 写进 `HKCU\Software\Micro Tools Lab\Image Viewer` 的**默认值**（卸载时只有勾选"删除应用数据"才清）；MSI 的 WiX 模板按序搜索 NSIS 默认值与 MSI 的 `InstallDir`，最后命中者生效。先 NSIS 后 MSI 会导致"机器级登记 + 用户目录文件"，卸载 NSIS 还会删掉共用的主程序。详见 §9 第 15 条与 `TESTING.md` §5.6、§5.8。已按 SPEC §2.1 用自定义模板切断这条继承，1.0.1 A/B 复测确认修复生效（`TESTING.md` §5.10）。
 
-**下一步（接手即做）：** 安装验收的安装、卸载、共存、多用户、异常边界与启动/关联项已收口；维护公开 Release 的下载链接与哈希（2026-12-04 已用 API `digest` 复核五个资产，大小与 SHA-256 全部与本地一致）。F5 核心行为、SmartScreen / UAC / 向导页观察与多用户主路径均已完成（§5.11–§5.14）；`/D`、K3 交互证据与 M1 已决定跳过，不要重开。发布校验脚本已于 2026-12-04 在 1.0.1 产物上复跑通过（§5.7、§5.10）。
+**下一步（接手即做）：** 功能线按 `docs/SPEC_V1.2.md` 推进，先做功能 A（预览视图旋转），再做功能 B（从剪贴板打开）。安装验收的安装、卸载、共存、多用户、异常边界与启动/关联项已收口；维护公开 Release 的下载链接与哈希（2026-12-04 已用 API `digest` 复核五个资产，大小与 SHA-256 全部与本地一致）。F5 核心行为、SmartScreen / UAC / 向导页观察与多用户主路径均已完成（§5.11–§5.14）；`/D`、K3 交互证据与 M1 已决定跳过，不要重开。发布校验脚本已于 2026-12-04 在 1.0.1 产物上复跑通过（§5.7、§5.10）。
 
 ### 最近改动（按时间）
 
@@ -103,6 +103,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 8. 共存修复（2026-12-04，仅改配置）：核对 Tauri CLI 2.13.0 的 NSIS/WiX 模板，确认 NSIS 写默认值、WiX 按序继承。新增 `apps/desktop/src-tauri/wix/main.wxs`（复制 2.13.0 模板，删除 NSIS 默认值那一条 `RegistrySearch`，保留 MSI 自身 `InstallDir` 搜索），`tauri.conf.json` 增加 `bundle.windows.wix.template`；SPEC 新增 §2.1 契约。随后在 1.0.1 上构建并复跑 A/B（见第 10 条）。
 9. 版本升 1.0.1：根 `Cargo.toml`、`apps/desktop/package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 四处同时改为 1.0.1，沙箱内 `node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.0.1.`；同时改了 `package-lock.json` 两处 version、`App.tsx` 的版本占位、`release-hashes.ps1` 注释示例。为了让升版不再挂测试与自检：`crates/cli/tests/cli.rs` 的版本断言改为 `env!("CARGO_PKG_VERSION")`，`scripts/verify-skill.ps1` 的期望版本改从 `tauri.conf.json` 读取（不再依赖 `tool.json`）。`tool.json` 先留 1.0.0 / released，复测通过后已改为 1.0.1 / released；两个 `Cargo.lock` 随构建回写为 1.0.1。
 10. **1.0.1 构建与 A/B 复测（2026-12-04，宿主机）：** `npm run tauri build` 首次成功，NSIS 2,552,728 B / MSI 3,776,512 B；CLI `cargo build --release` 2,354,688 B。`cargo test` 93/93、`npm run test` 44/44、parity 3/3、`verify-skill.ps1` 78/78、`check-versions` 四处一致；`release-hashes.ps1` 生成四条哈希的 `SHA256SUMS.txt`。A 轮：先 NSIS 后 MSI，`INSTALLDIR=C:\Program Files\Image Viewer\`、新 ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、ARP 2 条，卸载 NSIS 退出码 0、`%LOCALAPPDATA%\Image Viewer` 消失、主程序哈希 `D10CED4E…` 前后一致、`open` 改走 Program Files。B 轮：先 MSI 后 NSIS 真并存，交叉卸载无连带删除。清场后目录/ARP/键/进程全空，缓存 6,065 文件 / 28,795,606 B，`open` → `APP_NOT_FOUND` 退出码 2。B 轮可选维护安装在 UAC 取消后未执行。详见 `TESTING.md` §5.10。
+11. **预览视图旋转已实现并完成验收（2026-12-04，未发布）：** `zoom.ts` 新增角度归一化、按增量旋转、换轴尺寸、按旋转包围盒 fit、保持缩放且清空平移的变换与角度标记；`Preview.tsx` 增加按钮、`Ctrl+[` / `Ctrl+]` / `R`、切图归零和视图旋转，信息面板保持文件事实。宿主机 Vitest 54/54、`tsc --noEmit` 与 Vite build 通过；Windows 手工验证 90° 适应/原始尺寸、四次归零、切图复位、原图 SHA-256 与 mtime 不变、网格快捷键无副作用（`TESTING.md` §5.15）。版本号与 README 的 V1.0 范围声明按计划暂不改。
 
 ---
 
@@ -355,6 +356,7 @@ contact-sheet 100           284.0 ms
 
 - **界面语言与安装器语言不一致（已披露，2026-12-04）。** 桌面 UI 全部中文硬编码，没有 i18n，不跟随系统语言；NSIS 未配置 `languages`（Tauri 默认 `["English"]`），MSI 为 `en-US`；CLI 的帮助与错误消息是英文。中文用户的实际体验是"英文向导 + 中文界面 + 英文 CLI"。已写入 README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文。安装器中文化留待 1.0.2（NSIS `languages: ["SimpChinese","English"]`，MSI `language: ["zh-CN","en-US"]` 会多出一个 `_zh-CN.msi`，需要重构建、重跑安装观察、重记哈希、发新版本）；UI 双语先不做，除非出现明确的英文用户。
 - **截图功能已决定不加（2026-12-04）。** 理由：会把"只读浏览器"变成"生产图片的工具"，与 Win+Shift+S 等成熟工具差异化弱，像素正确性无法在 CI 验证，屏幕捕获 API 还会加重未签名包的信任问题。备选是"从剪贴板打开图片"（只读、无新权限），或另立一条 Micro Tools Lab 工具。下一版重新提出前，先回应这三条。
+- **功能线 SPEC 已定稿（2026-12-04，`docs/SPEC_V1.2.md`）。** 两个功能：预览视图旋转（建议随 1.1.0）与从剪贴板打开（建议随 1.2.0）。拍板结论：不做"另存旋转副本"、旋转快捷键用 `Ctrl+[` / `Ctrl+]`（`R` 复位）、剪贴板不支持 `CF_HDROP`、粘贴后直接进预览、缓存配额 20 个 / 512 MiB。实现顺序为先旋转（纯前端 + Vitest）后剪贴板（Rust 命令 + 可能新增依赖）；CLI、JSON 与 Skill 均不变。两份草稿已并入该文件并删除。
 - **发布说明语言声明已补（2026-12-04）。** README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文已写明"界面中文、安装器与 CLI 英文"。Release notes 已说明 GitHub 会把资产名空格规范成点号。
 
 ---
