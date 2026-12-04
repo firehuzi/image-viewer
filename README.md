@@ -21,7 +21,7 @@ Micro Tools Lab（刃研社旗下产品线）的 Windows 桌面图片浏览器�
 | 桌面 / CLI 一致性 | 完成 | `src-tauri` parity 测试 3/3；`cargo tree -p image-viewer-cli` 无 tauri（CI 每次运行） |
 | Agent Skill | 完成 | 7 个文件；契约自检 78/78；Codex 真实调用 2026-12-04 |
 | 性能实测 | 完成 | 数字见 [TESTING.md](TESTING.md)，仅代表本机一次结果 |
-| 安装包（NSIS / MSI） | 1.1.0 已构建并冒烟 | 1.0.1 已完成安装、卸载、修复、升级与共存 A/B 实测（`TESTING.md` §5.2–§5.6、§5.10）；1.1.0 已通过一次全新 NSIS 安装，版本、旋转与剪贴板粘贴正确，跨版本升级未重跑（§2.2） |
+| 安装包（NSIS / MSI） | 1.1.0 已发布 | [GitHub Release](https://github.com/firehuzi/image-viewer/releases/tag/v1.1.0) 已发布五个资产；1.1.0 通过一次全新 NSIS 安装，版本、旋转与剪贴板粘贴正确，跨版本升级未重跑（`TESTING.md` §2.2） |
 | `open` 定位与单实例回归 | 通过 | 冷启动 0→1；运行中转发进程数保持 1；1.0.1 时 CLI 与安装版版本一致 |
 | 打包版内存复核 | 通过（单次观察） | set-5000：初始 155 MB，20 屏峰值 201 MB，7 个进程 |
 | 五份文档 | 完成 | 本文件与 ARCHITECTURE / CLI_REFERENCE / SECURITY / TESTING |

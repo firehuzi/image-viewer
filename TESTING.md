@@ -71,7 +71,7 @@ Vitest 54 的构成：`virtualize.test.ts` 15、`sortFilter.test.ts` 13、`zoom.
 
 1.0.1 的历史产物仍在 bundle 目录：NSIS 2,552,728 B、`11b54737…`；MSI 3,776,512 B、`07c5b8a2…`；桌面 exe 11,162,112 B、`c169ea17…`；CLI 2,354,688 B、`3b4a7800…`。这些只代表上一个版本。
 
-### 2.2 1.1.0 构建与安装冒烟（完成，未发布）
+### 2.2 1.1.0 构建、冒烟与发布（完成）
 
 2026-12-05 已把四处声明、`package-lock.json`、`App.tsx` 版本占位、`tool.json`、Skill 版本示例与 `release-hashes.ps1` 注释升为 1.1.0。两个 `Cargo.lock` 已由宿主机构建回写，`image-core` / `image-scanner` / `thumbnail-engine` / `image-viewer-cli` / `image-viewer-desktop` 均为 1.1.0。
 
@@ -89,6 +89,8 @@ Vitest 54 的构成：`virtualize.test.ts` 15、`sortFilter.test.ts` 13、`zoom.
 | 卸载清场 | `/S` 退出码 0；安装目录不存在、HKCU ARP 0、进程 0；卸载留下的仅默认安装路径键已手工删除，父键不存在；剪贴板测试缓存已删除 |
 
 本节只覆盖单次全新安装冒烟，没有重跑 1.0.1 → 1.1.0 的 NSIS/MSI 跨版本升级和整套安装生命周期；安装器配置沿用 1.0.1，不把“未重跑”写成“无需测试”。
+
+`v1.1.0` 标签指向发布提交 `737714d`，[GitHub Release](https://github.com/firehuzi/image-viewer/releases/tag/v1.1.0) 已发布五个资产。GitHub API 返回的 `size` 与 `digest=sha256:...` 和上表逐项一致。
 
 ---
 
@@ -1030,8 +1032,10 @@ npm run build
 | [run #17](https://github.com/firehuzi/image-viewer/actions/runs/47327758308) | `afa7ae9` | 同一提交的 `v1.0.1` 标签推送运行 | `rust` / `frontend` / `versions` 全绿 |
 | [run #26](https://github.com/firehuzi/image-viewer/actions/runs/47363123116) | `53674e1` | SPEC_V1.2 与预览视图旋转实现、测试、验收记录 | `rust` / `frontend` / `versions` 全绿 |
 | [run #28](https://github.com/firehuzi/image-viewer/actions/runs/47374660670) | `a05fb02` | SPEC_V1.2 从剪贴板打开实现、自动化与手工验收记录 | `rust` / `frontend` / `versions` 全绿 |
+| [run #30](https://github.com/firehuzi/image-viewer/actions/runs/47377221833) | `737714d` | 1.1.0 发布提交 | `rust` / `frontend` / `versions` 全绿 |
+| [run #31](https://github.com/firehuzi/image-viewer/actions/runs/47377694195) | `737714d` | 同一提交的 `v1.1.0` 标签推送运行 | `rust` / `frontend` / `versions` 全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7、#9、#10、#18、#21 等未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记。**例外：`vX.Y.Z` 发布标签指向的提交即使只改文档也登记其分支/标签运行。** 最后登记的是 run #28（`a05fb02`，从剪贴板打开实现）。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7、#9、#10、#18、#21 等未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记。**例外：`vX.Y.Z` 发布标签指向的提交即使只改文档也登记其分支/标签运行。** 最后登记的是 run #31（`737714d`，`v1.1.0` 标签运行）。
 
 ### 9.2 Agent Skill 真实调用（2026-12-04）
 
@@ -1104,4 +1108,4 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 共存卸载时点 ARP 补采样 | 通过（2026-12-04，管理员账户单机）：卸 NSIS 后、卸 MSI 前 HKLM ARP 1 条、`InstallLocation=C:\Program Files\Image Viewer\`、Program Files 主程序在、用户目录不在；随后卸 MSI 清场；非重跑多用户流程（§5.13） |
 | 版本 1.0.1 | 历史通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
 | 版本 1.1.0 | 通过：四处声明、两个 `Cargo.lock`、`package-lock`、`tool.json` 与 `check-versions` 一致；安装包与 CLI 版本 1.1.0 |
-| CI（依赖树 / 测试 / 版本） | 通过（十一次已登记 Actions 运行：run #1–#4、#6、#8、#11、#16、#17、#26、#28；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更与发布标签目标按实际运行登记） |
+| CI（依赖树 / 测试 / 版本） | 通过（十三次已登记 Actions 运行：run #1–#4、#6、#8、#11、#16、#17、#26、#28、#30、#31；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更与发布标签目标按实际运行登记） |
