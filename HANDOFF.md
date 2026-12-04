@@ -419,6 +419,7 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 - 不做装饰性动效与皮肤。
 - 粘贴命令容易多行拼接出错，给命令时一行一条。
 - 不要把"文件已写"说成"功能已验证"；不要用"应该没问题"代替测试。
+- 写测试记录时用 `%USERPROFILE%` / `%LOCALAPPDATA%` 表达本机路径，不写死用户名；已公开的历史记录保留原样，不重写（2026-12-04 决定）。
 
 ---
 
