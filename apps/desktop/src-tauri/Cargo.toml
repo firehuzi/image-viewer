@@ -15,14 +15,27 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
 image-core = { path = "../../../crates/image-core" }
 image-scanner = { path = "../../../crates/image-scanner" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 thumbnail-engine = { path = "../../../crates/thumbnail-engine" }
+
+[target.'cfg(windows)'.dependencies]
+# Clipboard access uses the Win32 API directly rather than a wrapper crate so
+# the CF_PNG -> CF_DIBV5 -> CF_DIB order from SPEC_V1.2 §3 stays explicit.
+# windows-sys is already in the lock file (pulled in by Tauri) and adds no
+# COM or cross-platform runtime of its own.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+] }
 
 [features]
 # Enabled automatically by `tauri build` so the frontend is served from the

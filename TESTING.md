@@ -36,9 +36,9 @@
 | 套件 | 命令 | 数量 | 结果 |
 | --- | --- | --- | --- |
 | Rust workspace（核心 + CLI） | `cargo test` | 93 | 通过（2026-12-04，1.0.1 构建后） |
-| 桌面前端纯逻辑 | `npm run test`（Vitest） | 44 | 通过（2026-12-04，1.0.1 构建后） |
-| 桌面 / 核心一致性 | `cd src-tauri && cargo test --lib` | 3 | 通过（2026-12-04，1.0.1 构建后） |
-| 前端类型检查 + 构建 | `npm run build` | — | 通过（2026-12-04，1.0.1 构建后） |
+| 桌面前端纯逻辑 | `npm run test`（Vitest） | 54 | 通过（2026-12-05，剪贴板构建后） |
+| 桌面 / 核心一致性 + 剪贴板 | `cd src-tauri && cargo test --lib` | 12 | 通过（2026-12-05，剪贴板构建后） |
+| 前端类型检查 + 构建 | `npm run build` | — | 通过（2026-12-05，剪贴板构建后） |
 
 Rust 93 的构成：
 
@@ -52,7 +52,7 @@ Rust 93 的构成：
 | `crates/sheet-engine/tests/sheet.rs` | 6 |
 | `crates/cli/tests/cli.rs` | 36（2026-12-04 新增 3 个路径用例） |
 
-Vitest 44 的构成：`virtualize.test.ts` 15、`sortFilter.test.ts` 13、`zoom.test.ts` 9、`infoFields.test.ts` 7。
+Vitest 54 的构成：`virtualize.test.ts` 15、`sortFilter.test.ts` 13、`zoom.test.ts` 19、`infoFields.test.ts` 7。
 
 ### 2.1 打包产物（2026-12-04，1.0.1）
 
@@ -870,6 +870,60 @@ CACHE_BYTES=28795606
 
 ---
 
+### 5.16 从剪贴板打开（SPEC_V1.2 §3，2026-12-05）
+
+**对象：** 当前工作区，版本声明仍为 1.0.1。已完成 Windows 宿主机编译、自动化与 §3.5 手工验收；该功能尚未发布。
+
+**实现：**
+
+- 新增 `apps/desktop/src-tauri/src/clipboard.rs`；命令 `open_clipboard_image`（`spawn_blocking`）。
+- 读取顺序 `CF_PNG` → `CF_DIBV5` → `CF_DIB`；直连 Win32（`windows-sys 0.61`，Tauri 依赖树已有），不引入剪贴板封装 crate；理由：格式顺序与"解码前先看头部"需要显式控制。
+- 解码复用 `image` crate（`src-tauri` 新增 `image` 的 `bmp` 特性，与 `thumbnail-engine` 的 0.25 统一）；统一重编码为 PNG（保留 alpha）。
+- 头部宽高先经 `DecodeLimits::check_dimensions` 判定，再进解码器；剪贴板缓冲超过 `max_file_bytes` 时不复制。
+- 32 位 BI_RGB DIB 的第四字节无 alpha 语义，解码后强制不透明（避免截图整张透明）；带 alpha 掩码的 DIBV5 与 CF_PNG 保留 alpha。
+- 缓存目录 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\clipboard`（`IMAGE_VIEWER_CACHE_DIR` 覆盖时为其下 `clipboard`）；文件名 `clip-<yyyyMMdd-HHmmss-SSS>.png`，时间戳明确使用 UTC。
+- 去重按编码后字节 SHA-256（同长度文件才比较哈希），命中则刷新 mtime；保留策略 20 个 / 512 MiB，按 mtime 从旧到新淘汰，刚写入项不淘汰。
+- `clear_cache` 现在同时清空 `cache\clipboard`，返回值是两处删除数之和。
+- 前端：工具栏新增 `从剪贴板打开`；网格与预览中 `Ctrl+V` 生效，焦点在 `INPUT` / `TEXTAREA` / `SELECT` / contentEditable 时不拦截；粘贴成功直接进入单项相册的 `Preview`（标题 `剪贴板图片`，副标题显示临时路径与编码后字节数）；`Esc` 关闭后原目录、筛选、选中项不变。
+- **信息呈现决定：** 现有 `Preview` 是全屏覆盖层，右侧 `InfoPanel` 被它盖住。实现保持全屏布局，标题行显示 `剪贴板图片` 与像素尺寸，副标题显示临时文件路径和编码后字节数；SPEC §3.1 已按这个可见结构写明，不再要求改布局。
+- 失败码与中文提示：`CLIPBOARD_NO_IMAGE` / `CLIPBOARD_TOO_LARGE` / `CLIPBOARD_READ_FAILED` / `CLIPBOARD_UNAVAILABLE` / `CACHE_WRITE_FAILED`。
+
+**新增 Rust 单元测试（9 个，纯函数与临时目录，不需要剪贴板）：** PNG 编解码 alpha 往返；上限判定（101 MP、30001 px 拒绝，99,990,000 px 通过）；32 位 BI_RGB DIB 解码为不透明红/蓝；BITMAPV5HEADER 解析；同内容去重；21 项保留为 20；按字节预算淘汰；清空计数；文件名时间戳。`src-tauri` 的 `cargo test --lib` 实测由 3 个 parity 用例增加到 12 个。
+
+**宿主机自动化结果（2026-12-05）：**
+
+```powershell
+cargo test --lib
+```
+
+结果：`12 passed; 0 failed`（原 3 个 parity + 9 个 clipboard 用例）。
+
+```powershell
+npm run test
+npm run build
+```
+
+结果：Vitest `54/54`；TypeScript / Vite production build 通过。`src-tauri/Cargo.lock` 已由宿主机构建更新。
+
+**手工验收（SPEC_V1.2 §3.5）：**
+
+| 项 | 实测 |
+| --- | --- |
+| 截图来源 | 在 Snipping Tool 中打开 640×480 PNG 后按 `Ctrl+C`，再在应用中按 `Ctrl+V`，预览显示 `剪贴板图片 — 640×480`；系统截图得到的 1296×859 PNG 也已成功导入。Snipping Tool 的拖选覆盖层未由自动化操作，复制来源来自其已打开图片的编辑视图 |
+| 浏览器复制图片 | 在 Chrome 本地图片页右键“复制图片”，剪贴板含 `PNG`；`Ctrl+V` 导入成功，预览显示 `剪贴板图片 — 640×480` |
+| 透明 PNG | 64×64 PNG 的 `(0,0)` alpha=0，绘制区 alpha=255；缓存重编码 PNG 保持相同 alpha |
+| 空剪贴板 | 显示“剪贴板里没有图片”；目录、筛选和选中项不变；缓存文件数保持 3 |
+| 超 100 MP DIB | 原生 `CF_DIB` 放入 40 字节 `BITMAPINFOHEADER`、声明 `10001×10001`；粘贴后返回“图片超过解码上限”，未生成缓存文件；Rust 单测同时覆盖 101 MP 与单边 30001 px 的预解码拒绝 |
+| `Esc` 返回 | 从筛选后的网格粘贴图片，再按 `Esc`，前后无障碍树一致：目录、`最小高度=640`、命中 21、选中 `big-4000x3000.jpg` 均保留 |
+| 滚动位置 | 先滚动到 `bulk-001`–`bulk-027` 可见区域，再粘贴并 `Esc`；返回后仍停在同一可见区域 |
+| 剪贴板不变 | 截图 PNG 粘贴前后均为 `176854 B`、SHA-256 `cb801627…4f585`，格式仍为 `PNG` |
+| `clear_cache` | 使用隔离 `IMAGE_VIEWER_CACHE_DIR`；清理前 20 个缩略图 + 2 个剪贴板文件，共 22 个；点击后两处文件数均 0，状态栏显示“已清理 22 个缓存文件”，目录浏览仍正常 |
+| 输入框粘贴 | 剪贴板同时含 PNG 与文本 `640`；在筛选数值框按 `Ctrl+V`，值变为 640、命中 145→21，未打开剪贴板预览，缓存文件数不变 |
+
+**判定：** 自动化与 §3.5 手工功能路径通过。截图工具覆盖层本身未由自动化拖选，但“在 Snipping Tool 中复制图片 → 应用粘贴”来源已完成端到端验证。版本号与 README 的 V1.0 范围声明仍保持不变。
+
+---
+
 ## 6. 性能实测
 
 脚本：`scripts/bench-phase6.ps1`。release 1.0.0，每项 3 次取最小值。夹具为合成的 640×480 PNG 副本（100 / 1000 / 5000 三组，共 11.2 MB）。
@@ -979,9 +1033,9 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 项目 | 状态 |
 | --- | --- |
 | Rust 93 测试 | 通过（2026-12-04 宿主机实测；含新增 3 个路径用例） |
-| Vitest 44 | 通过（同上） |
-| parity 3 | 通过（同上） |
-| `npm run build` | 通过（同上） |
+| Vitest 54 | 通过（2026-12-05 宿主机实测；含旋转 19） |
+| parity + clipboard 12 | 通过（2026-12-05 宿主机实测；3 parity + 9 clipboard） |
+| `npm run build` | 通过（2026-12-05 宿主机实测） |
 | 手工冒烟 9/9 | 通过（目测） |
 | 性能实测 | 完成（单机、有乐观值） |
 | 只读抽样验证 | 通过（3 个抽样文件） |
@@ -1003,6 +1057,7 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 多用户 NSIS per-user（标准用户 / 中文用户名） | 通过（§5.13）：`ivtest` 与 `测试用户` 下 `/S` 退出码 0、产物与版本正确、HKCU ARP 1 条、快捷方式各 1、`open` success |
 | K3 标准用户装 MSI | 跳过（交互证据不再补测）：批准分支已实测——装到 `C:\Program Files\Image Viewer`、HKLM ARP 1 条、未被 NSIS 用户副本带偏；UAC 文案与取消分支按 2026-12-04 决定不采集（§5.13） |
 | 预览视图旋转（SPEC_V1.2 §2） | 通过（未发布）：Vitest 54/54、TypeScript/Vite build 通过；90° 适应 115%、原始尺寸 100%、切图/R 复位、原图 SHA/mtime 不变、信息面板不变、网格快捷键无副作用（§5.15） |
+| 从剪贴板打开（SPEC_V1.2 §3） | 通过（未发布）：Rust 12/12、Vitest 54/54、build 通过；Snipping Tool 与浏览器复制、透明 alpha、空剪贴板、超限、Esc/滚动恢复、剪贴板不变、清理缓存、输入框文本粘贴均实测（§5.16） |
 | M1 磁盘空间不足 | 跳过：人为占满系统盘风险高于收益；安装器不预检空间，包体约 3.8 MB（§5.14） |
 | M2 包路径含中文/空格 | 通过（§5.14）：NSIS 与 MSI 安装/卸载退出码均 0，版本 1.0.1，安装目标不变 |
 | M4 断网安装 | 通过（§5.14）：WLAN/WSL 禁用、Tailscale 停止且外网探测超时；NSIS 安装 0，应用进程在 0.29 s 内出现（窗口可交互时间未测量），网络随后恢复 |

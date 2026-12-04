@@ -1729,15 +1729,18 @@ name = "image-viewer-desktop"
 version = "1.0.1"
 dependencies = [
  "base64 0.22.1",
+ "image",
  "image-core",
  "image-scanner",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-single-instance",
  "thumbnail-engine",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

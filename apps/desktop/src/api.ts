@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import type {
   BrowseData,
+  ClipboardImageData,
   CommandError,
   InfoData,
   PreviewData,
@@ -62,6 +63,33 @@ export async function getThumbnail(
 export async function getPreview(path: string): Promise<PreviewData> {
   requireTauri();
   return invoke<PreviewData>("preview", { path });
+}
+
+/** Import the clipboard image into the cache and return its path and size. */
+export async function openClipboardImage(): Promise<ClipboardImageData> {
+  requireTauri();
+  return invoke<ClipboardImageData>("open_clipboard_image");
+}
+
+const CLIPBOARD_MESSAGES: Record<string, string> = {
+  CLIPBOARD_NO_IMAGE: "剪贴板里没有图片",
+  CLIPBOARD_TOO_LARGE: "图片超过解码上限",
+  CLIPBOARD_READ_FAILED: "读取剪贴板失败",
+  CLIPBOARD_UNAVAILABLE: "当前环境不支持读取剪贴板",
+  CACHE_WRITE_FAILED: "无法写入缓存目录",
+  IMAGE_TOO_LARGE: "图片超过解码上限",
+  FILE_TOO_LARGE: "图片超过解码上限",
+};
+
+/** Clipboard errors are user-facing Chinese prompts (SPEC_V1.2 §3.3). */
+export function describeClipboardError(error: unknown): string {
+  if (error && typeof error === "object") {
+    const code = (error as Partial<CommandError>).code;
+    if (code && code in CLIPBOARD_MESSAGES) {
+      return CLIPBOARD_MESSAGES[code];
+    }
+  }
+  return describeError(error);
 }
 
 /** Delete cached thumbnails; returns how many files were removed. */

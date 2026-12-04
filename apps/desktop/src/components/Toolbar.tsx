@@ -13,6 +13,7 @@ interface ToolbarProps {
   totalCount: number;
   version: string;
   onOpenFolder: () => void;
+  onOpenClipboard: () => void;
   onRefresh: () => void;
   onSortKey: (key: SortKey) => void;
   onSortDirection: () => void;
@@ -47,6 +48,7 @@ export function Toolbar({
   totalCount,
   version,
   onOpenFolder,
+  onOpenClipboard,
   onRefresh,
   onSortKey,
   onSortDirection,
@@ -60,6 +62,14 @@ export function Toolbar({
       <div className="toolbar__group">
         <button type="button" className="btn btn--primary" onClick={onOpenFolder}>
           打开文件夹
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={onOpenClipboard}
+          title="从剪贴板打开图片（Ctrl+V）"
+        >
+          从剪贴板打开
         </button>
         <button
           type="button"

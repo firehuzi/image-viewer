@@ -25,11 +25,22 @@ interface PreviewProps {
   index: number;
   onChange: (index: number) => void;
   onClose: () => void;
+  /** Replaces the file name in the title bar (clipboard single-item album). */
+  title?: string;
+  /** Dimmed second line: clipboard temp path and encoded size. */
+  subtitle?: string;
 }
 
 /** Full-screen preview: zoom 10%–800% anchored at the pointer, pan, prev/next,
  *  and the keyboard map from SPEC §4.4. */
-export function Preview({ images, index, onChange, onClose }: PreviewProps) {
+export function Preview({
+  images,
+  index,
+  onChange,
+  onClose,
+  title,
+  subtitle,
+}: PreviewProps) {
   const item = images[index];
 
   const [data, setData] = useState<PreviewData | null>(null);
@@ -254,9 +265,16 @@ export function Preview({ images, index, onChange, onClose }: PreviewProps) {
     <div className="preview" role="dialog" aria-label="大图预览">
       <div className="preview__bar">
         <div className="preview__title" title={item.path}>
-          {basename(item.path)}
-          {data ? ` — ${data.width}×${data.height}` : ""}
-          {angle ? ` ${rotationLabel(angle)}` : ""}
+          <div className="preview__name">
+            {title ?? basename(item.path)}
+            {data ? ` — ${data.width}×${data.height}` : ""}
+            {angle ? ` ${rotationLabel(angle)}` : ""}
+          </div>
+          {subtitle ? (
+            <div className="preview__subtitle" title={subtitle}>
+              {subtitle}
+            </div>
+          ) : null}
         </div>
         <div className="preview__controls">
           <button

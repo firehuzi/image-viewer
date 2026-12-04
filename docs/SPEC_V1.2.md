@@ -77,11 +77,11 @@
 
 - 入口：工具栏 `从剪贴板打开` 按钮；`Ctrl+V` 在网格与预览中均生效；焦点在可编辑控件（如筛选输入框）时不拦截。
 - 读取顺序：`CF_PNG` → `CF_DIBV5` → `CF_DIB`；多图剪贴板只取第一张。
-- 统一编码为 PNG（保留 alpha），写入 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\clipboard\clip-<yyyyMMdd-HHmmss-SSS>.png`。
+- 统一编码为 PNG（保留 alpha），写入 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\clipboard\clip-<yyyyMMdd-HHmmss-SSS>.png`；时间戳使用 UTC。
 - 去重：编码后字节的 SHA-256 相同则复用已有文件，刷新最近使用顺序，不重复写盘。
 - 保留策略：目录内最多 20 个文件且总量不超过 512 MiB，超出按最近使用时间从旧到新删除；`clear_cache` 一并清空该目录。
 - 粘贴成功后**直接进入预览**，作为只有一项的相册：上一张 / 下一张禁用，`←` `→` 无效果。
-- 标题显示 `剪贴板图片`；信息面板显示临时文件路径与编码后字节数，宽高为像素尺寸。
+- 标题显示 `剪贴板图片` 和像素宽高；由于全屏预览覆盖常规信息面板，临时文件路径与编码后字节数显示在预览副标题，不另改主界面布局。
 - `Esc` 或`关闭`回到进入前的视图，目录、排序筛选、选中项原样保留。
 - 预览既有能力（缩放、旋转）对剪贴板图片同样可用；旋转仍只改视图，不写回该 PNG。
 

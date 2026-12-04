@@ -68,6 +68,14 @@ export interface PreviewData {
   height: number;
 }
 
+/** Result of `open_clipboard_image`: the cached PNG and its pixel size. */
+export interface ClipboardImageData {
+  path: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+}
+
 /** Error shape raised by a failed Tauri command. */
 export interface CommandError {
   code: string;

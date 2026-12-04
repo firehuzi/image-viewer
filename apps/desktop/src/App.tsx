@@ -4,9 +4,11 @@ import {
   appVersion,
   browse,
   clearCache,
+  describeClipboardError,
   describeError,
   imageInfo,
   isTauri,
+  openClipboardImage,
   pickDirectory,
   takePendingOpen,
 } from "./api";
@@ -20,7 +22,8 @@ import {
   type SortKey,
 } from "./lib/sortFilter";
 import { clearThumbnailMemory } from "./lib/thumbnailStore";
-import type { BrowseData, InfoData } from "./types";
+import { formatBytes } from "./lib/infoFields";
+import type { BrowseData, ImageItem, InfoData } from "./types";
 import { Toolbar, type ThumbPreset } from "./components/Toolbar";
 import { FilterBar } from "./components/FilterBar";
 import { FolderPanel } from "./components/FolderPanel";
@@ -55,6 +58,11 @@ export default function App() {
   const [thumbPreset, setThumbPreset] = useState<ThumbPreset>("medium");
 
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  // Clipboard import is a single-item album that overlays whatever view was
+  // open; closing it restores the folder, filters and selection untouched.
+  const [clipboardItem, setClipboardItem] = useState<ImageItem | null>(null);
+  const [clipboardBusy, setClipboardBusy] = useState(false);
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [version, setVersion] = useState("1.0.1");
 
   const filtered = useMemo(() => {
@@ -196,6 +204,62 @@ export default function App() {
     }
   }, [navigate]);
 
+  const openFromClipboard = useCallback(async () => {
+    if (clipboardBusy) return;
+    setClipboardBusy(true);
+    try {
+      const result = await openClipboardImage();
+      setClipboardItem({
+        path: result.path,
+        relativePath: basename(result.path),
+        format: "png",
+        width: result.width,
+        height: result.height,
+        sizeBytes: result.sizeBytes,
+        mtime: null,
+      });
+      setClipboardError(null);
+    } catch (error) {
+      setClipboardError(describeClipboardError(error));
+    } finally {
+      setClipboardBusy(false);
+    }
+  }, [clipboardBusy]);
+
+  // Ctrl+V opens the clipboard image in both grid and preview, but never
+  // steals a paste from an editable control (SPEC_V1.2 §3.1).
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.key.toLowerCase() !== "v"
+      ) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      event.preventDefault();
+      void openFromClipboard();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [openFromClipboard]);
+
+  useEffect(() => {
+    if (!clipboardError) return;
+    const timer = setTimeout(() => setClipboardError(null), 5000);
+    return () => clearTimeout(timer);
+  }, [clipboardError]);
+
   const refresh = useCallback(() => {
     if (data) void navigate(data.root);
   }, [data, navigate]);
@@ -241,6 +305,7 @@ export default function App() {
         totalCount={data?.images.length ?? 0}
         version={version}
         onOpenFolder={openFolder}
+        onOpenClipboard={openFromClipboard}
         onRefresh={refresh}
         onSortKey={setSortKey}
         onSortDirection={toggleSortDirection}
@@ -313,7 +378,13 @@ export default function App() {
         message={notice}
       />
 
-      {previewIndex !== null && filtered[previewIndex] ? (
+      {clipboardError ? (
+        <div className="toast" role="status">
+          {clipboardError}
+        </div>
+      ) : null}
+
+      {!clipboardItem && previewIndex !== null && filtered[previewIndex] ? (
         <Preview
           images={filtered}
           index={previewIndex}
@@ -322,6 +393,19 @@ export default function App() {
             setSelectedPath(filtered[next].path);
           }}
           onClose={() => setPreviewIndex(null)}
+        />
+      ) : null}
+
+      {clipboardItem ? (
+        <Preview
+          images={[clipboardItem]}
+          index={0}
+          onChange={() => {}}
+          onClose={() => setClipboardItem(null)}
+          title="剪贴板图片"
+          subtitle={`临时文件：${clipboardItem.path} · ${formatBytes(
+            clipboardItem.sizeBytes
+          )}`}
         />
       ) : null}
     </div>

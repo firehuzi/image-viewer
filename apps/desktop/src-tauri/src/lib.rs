@@ -21,6 +21,8 @@ use image_core::{read_info, rfc3339_utc, DecodeLimits, ErrorCode, ImageError};
 use image_scanner::{scan, to_slash, ScanOptions, ScanWarning};
 use thumbnail_engine::{ThumbnailCache, ThumbnailFormat};
 
+mod clipboard;
+
 // ---------------------------------------------------------------------------
 // Error shape
 // ---------------------------------------------------------------------------
@@ -47,6 +49,16 @@ impl CommandError {
 
     fn internal(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::InternalError, message)
+    }
+
+    /// Desktop-only codes that are not part of the CLI contract
+    /// (clipboard/cache states, SPEC_V1.2 §3.3).
+    pub(crate) fn coded(code: &str, message: impl Into<String>) -> Self {
+        Self {
+            code: code.to_string(),
+            message: message.into(),
+            path: None,
+        }
     }
 }
 
@@ -148,6 +160,15 @@ struct PreviewData {
     height: u32,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ClipboardData {
+    path: String,
+    width: u32,
+    height: u32,
+    size_bytes: u64,
+}
+
 fn problem_from_error(error: &ImageError) -> Problem {
     Problem {
         code: error.code.as_str().to_string(),
@@ -208,11 +229,7 @@ fn browse_blocking(path: String) -> Result<BrowseData, CommandError> {
         })
         .collect();
 
-    let mut warnings: Vec<Problem> = result
-        .warnings
-        .iter()
-        .map(problem_from_warning)
-        .collect();
+    let mut warnings: Vec<Problem> = result.warnings.iter().map(problem_from_warning).collect();
     if result.skipped_links > 0 {
         warnings.push(Problem {
             code: "LINK_SKIPPED".to_string(),
@@ -253,7 +270,11 @@ fn image_info_blocking(path: String) -> Result<InfoData, CommandError> {
     })
 }
 
-fn thumbnail_blocking(path: String, size: u32, format: String) -> Result<ThumbnailData, CommandError> {
+fn thumbnail_blocking(
+    path: String,
+    size: u32,
+    format: String,
+) -> Result<ThumbnailData, CommandError> {
     let format = ThumbnailFormat::parse(&format).ok_or_else(|| {
         CommandError::new(
             ErrorCode::InvalidArgument,
@@ -279,8 +300,9 @@ fn thumbnail_blocking(path: String, size: u32, format: String) -> Result<Thumbna
 fn preview_blocking(path: String) -> Result<PreviewData, CommandError> {
     let limits = DecodeLimits::from_env();
     let info = read_info(Path::new(&path), &limits)?;
-    let bytes = std::fs::read(&info.path)
-        .map_err(|error| CommandError::from(ImageError::from_io("read image", error, &info.path)))?;
+    let bytes = std::fs::read(&info.path).map_err(|error| {
+        CommandError::from(ImageError::from_io("read image", error, &info.path))
+    })?;
     let mime = info.mime();
 
     Ok(PreviewData {
@@ -340,13 +362,29 @@ async fn preview(path: String) -> Result<PreviewData, CommandError> {
     blocking(move || preview_blocking(path)).await
 }
 
-/// Remove cached thumbnails. Returns how many files were deleted.
+/// Import the image currently on the clipboard, write it to the clipboard
+/// cache and return its path and pixel size (SPEC_V1.2 §3).
+#[tauri::command]
+async fn open_clipboard_image() -> Result<ClipboardData, CommandError> {
+    blocking(|| {
+        let image = clipboard::open_clipboard_image(&DecodeLimits::from_env())?;
+        Ok(ClipboardData {
+            path: to_slash(&image.path),
+            width: image.width,
+            height: image.height,
+            size_bytes: image.size_bytes,
+        })
+    })
+    .await
+}
+
+/// Remove cached thumbnails and clipboard images. Returns the count deleted.
 #[tauri::command]
 async fn clear_cache() -> Result<u64, CommandError> {
     blocking(|| {
-        ThumbnailCache::with_defaults()
-            .clear()
-            .map_err(CommandError::from)
+        let thumbnails = ThumbnailCache::with_defaults().clear()?;
+        let clipboard = clipboard::clear_clipboard_cache()?;
+        Ok(thumbnails + clipboard)
     })
     .await
 }
@@ -396,6 +434,7 @@ pub fn run() {
             image_info,
             thumbnail,
             preview,
+            open_clipboard_image,
             clear_cache,
             app_version,
             take_pending_open
@@ -517,10 +556,16 @@ mod parity_tests {
         assert_eq!(browse.images.len(), 2, "sub/inner.png must not leak in");
         assert_eq!(browse.images[0].relative_path, "a.png");
         assert_eq!(browse.images[0].format, "png");
-        assert_eq!((browse.images[0].width, browse.images[0].height), (320, 240));
+        assert_eq!(
+            (browse.images[0].width, browse.images[0].height),
+            (320, 240)
+        );
         assert_eq!(browse.images[1].relative_path, "b.jpg");
         assert_eq!(browse.images[1].format, "jpeg");
-        assert_eq!((browse.images[1].width, browse.images[1].height), (800, 600));
+        assert_eq!(
+            (browse.images[1].width, browse.images[1].height),
+            (800, 600)
+        );
 
         let names: Vec<&str> = browse
             .directories
