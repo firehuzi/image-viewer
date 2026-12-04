@@ -813,8 +813,9 @@ CACHE_BYTES=28795606
 | [run #4](https://github.com/firehuzi/image-viewer/actions/runs/47282035215) | `be573e0` | 记录 run #3 的文档提交后 | 三个 job 再次全绿 |
 | [run #6](https://github.com/firehuzi/image-viewer/actions/runs/47285717727) | `27dcc2d` | 新增 Skill 契约自检脚本 + 文档 | 三个 job 再次全绿 |
 | [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) | `4178eb1` | 1.0.1 构建、WiX 模板、SHA256SUMS.txt 与文档 | `rust` / `frontend` / `versions` 全绿 |
+| [run #11](https://github.com/firehuzi/image-viewer/actions/runs/47324791014) | `dfc69e4` | 安装验收文档与 `.gitattributes` 仓库配置 | `rust` / `frontend` / `versions` 全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7 未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记，最后一条为 run #8（`4178eb1`，1.0.1 构建）。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7、#9、#10 未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记，最后一条为 run #11（`dfc69e4`，安装验收文档与 `.gitattributes`）。
 
 ### 9.2 Agent Skill 真实调用（2026-12-04）
 
@@ -874,4 +875,4 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
 | 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
 | 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 六次已登记 Actions 运行：run #1–#4、#6、#8；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更按实际运行登记） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 七次已登记 Actions 运行：run #1–#4、#6、#8、#11；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更按实际运行登记） |
