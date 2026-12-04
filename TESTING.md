@@ -247,7 +247,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 - 版本：`image-viewer --version` 与安装版 exe 的 `ProductVersion` 均为 `1.0.0`（版本数字为 2026-12-03 快照，后续 1.0.1 补测见 §5.11）。
 - SmartScreen、UAC 与安装向导已在 1.0.1 上补测（§5.11）：首次运行安装包有 SmartScreen，无 UAC，默认路径与立即启动项符合预期，同哈希第二次运行无 SmartScreen。应用运行中卸载已在 1.0.1 上复跑两轮（§5.12）：未出现单独的“应用正在运行”警告，普通确认页与进度页的文案和按钮已读取，第一轮进程日志记录应用在卸载事务中 1→0、卸载器退出码 0；精确点击时刻和有效对话框截图未保留。`/D` 自定义目录已决定跳过（非产品契约，理由见 `docs/ACCEPTANCE_INSTALL.md` §C3）。开始菜单快捷方式、MSI 安装目录写权限、MSI 修复与升级已在 §5.3 / §5.6 实测；共存 A/B 轮见 §5.8–§5.9（修复前 1.0.0 包），修复版 1.0.1 复测见 §5.10。
 
-上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载两轮复跑已记录（§5.10–§5.12）；多用户验证（标准用户、中文用户名、K3）见 §5.13；K3 的交互证据（UAC 文案与取消分支）已决定跳过，跨用户卸载的 ARP 时点已补采样；剩 M 系列未测项与 `/D` 等记录项。
+上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载两轮复跑已记录（§5.10–§5.12）；多用户验证（标准用户、中文用户名、K3）见 §5.13；K3 的交互证据（UAC 文案与取消分支）已决定跳过，跨用户卸载的 ARP 时点已补采样；M2/M4/M5 与 J1/J2 见 §5.14，M1 与 `/D` 记录为跳过。
 
 ### 5.2 NSIS 卸载实测（2026-12-04）
 
@@ -785,6 +785,61 @@ CACHE_BYTES=28795606
 
 **判定：** NSIS per-user 在标准用户与中文用户名下通过；MSI 的目录隔离通过；K3 的交互证据项（UAC 文案、取消分支）按 2026-12-04 决定跳过，批准分支仍按实测记录；跨用户卸载的 ARP 时点已由管理员账户单机流程补采样（见上段），该缺口关闭，多用户流程本身未重跑。测试后机器安装目录、ARP、快捷方式、进程均为 0；`ivtest` 与对应 `Win32_UserProfile` 已再次明确不存在。缓存仍在 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs`（6,080 文件 / 28,957,450 B），HKCU 的 `Micro Tools Lab\Image Viewer` 键不存在。
 
+### 5.14 M2/M4/M5 与 J1/J2 验收（1.0.1，2026-12-04）
+
+**对象与前置：** 1.0.1 NSIS（2,552,728 B）与 MSI（3,776,512 B）复制到 `C:\Users\Public\安装 测试`，目录名同时含中文和空格。起手 `C:\Program Files\Image Viewer`、`%LOCALAPPDATA%\Image Viewer` 均不存在，HKLM/HKCU ARP 0，应用进程 0。
+
+**M2 路径含空格/中文：**
+
+| 项 | 结果 |
+| --- | --- |
+| NSIS 安装 | 从中文+空格包路径静默安装，退出码 0、耗时 2.18 s |
+| NSIS 产物 | `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe` 存在，`ProductVersion=1.0.1` |
+| NSIS 卸载 | 退出码 0 |
+| MSI 安装 | 从同一中文+空格目录静默安装，退出码 0、耗时 1.04 s |
+| MSI 产物 | `C:\Program Files\Image Viewer\image-viewer-desktop.exe` 存在，`ProductVersion=1.0.1` |
+| MSI 卸载 | 退出码 0 |
+
+“路径按原样保留”指安装包所在路径可正常传给安装器；NSIS 实际目标仍是 per-user 的 `%LOCALAPPDATA%\Image Viewer`，MSI 目标仍是 `C:\Program Files\Image Viewer`。
+
+**M4 断网安装：** 第一次尝试时 Tailscale 仍为 `Up`，不能证明完全离线，因此作废。第二次先将 WLAN 2 与 WSL 虚拟网卡设为 `Disabled`，并停止 Tailscale 服务；随后访问公开连通性地址超时，确认外网不可达。该状态下 NSIS 安装退出码 0、耗时 1.02 s；应用 0.29 s 启动，PID 87244，路径 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。机器已有 WebView2 `158.0.4370.33`。结束时 WLAN/WSL 恢复 `Up`，Tailscale 服务恢复 `Running`。
+
+**M5 安装中途取消：** 从干净状态交互启动安装器，进入第二页。页面标题为 `Choose Install Location`，正文说明安装到列出的目录，输入框为 `%LOCALAPPDATA%\Image Viewer`，按钮为 `Browse...`、`< Back`、`Next >`、`Cancel`；显示 `Space available: 72.4 GB`、`Space required: 10.6 MB`。点击 `Cancel` 后安装器退出；立即检查：安装目录不存在、HKCU/HKLM ARP 0、应用键不存在、应用进程 0。宽匹配快捷方式查询只命中四个既有桌面文档/图片文件，没有安装器快捷方式。随后 `/S` 重装退出码 0，主程序 1.0.1，桌面与开始菜单 `.lnk` 各 1。
+
+**J1 三种启动：** 从干净状态启动桌面快捷方式后进程数 1；再直接启动 exe，进程数仍 1；最后 CLI 对实际图片 `中文 名称 (1).png` 执行 `open`，返回 `status=success`、退出码 0，进程数仍 1。应用可访问性树显示选中并预览 `C:/Users/xheih/AppData/Local/Temp/image-viewer-smoke/中文 名称 (1).png`。执行包原命令传的是目录，CLI 按契约返回 `INVALID_ARGUMENT: path is not a regular file`；改用实际文件后通过。
+
+**J2 文件关联：** `assoc .jpg` 输出 `.jpg=jpegfile`；`ftype` 中无 `Image Viewer`；HKCU 与 HKLM 的 `Software\Classes` 均无 `Image Viewer` 项。在资源管理器双击 `中文 名称 (1).png`，由既有默认程序 `WPS图片` 打开，标题为 `中文 名称 (1).png  WPS图片`；Image Viewer 进程数保持 1，没有接管关联。
+
+**M1 磁盘空间不足：跳过。** 人为占满系统盘的风险高于收益；安装器不预检空间，包体为 3.8 MB 量级。
+
+**F 清场：** NSIS 卸载退出码 0；MSI 已在 M2 卸载，因此对 ProductCode 再执行 `/x` 返回 `1605`（产品未安装，不是卸载失败）。NSIS 卸载后留下已知 HKCU 应用键，已手工删除。公共测试目录已删除；最终两个安装目录、HKCU/HKLM ARP、应用键、进程均为 0；用实际图片执行 `open` 返回 `APP_NOT_FOUND`、退出码 2；缓存 6,080 文件 / 28,957,450 B。
+
+**G 回传表：**
+
+| 字段 | 结果 |
+| --- | --- |
+| 前置四项（目录/键/进程/ARP） | 全部为空 / 0 |
+| `$dir` 两个包的大小 | NSIS 2,552,728 B；MSI 3,776,512 B |
+| M2：NSIS 退出码 / 版本 / 路径 | 0 / 1.0.1 / `%LOCALAPPDATA%\Image Viewer` |
+| M2：MSI 退出码 / 版本 / 路径 | 0 / 1.0.1 / `C:\Program Files\Image Viewer` |
+| M5：取消向导的页面文案与按钮 | `Choose Install Location`；`Browse...` / `< Back` / `Next >` / `Cancel` |
+| M5：取消后残留 | 目录 0、ARP 0、应用键 0、进程 0、无安装器快捷方式 |
+| M5：重装退出码 | 0；主程序 1.0.1；桌面/开始菜单快捷方式各 1 |
+| M4：断网前网卡列表 | WLAN 2、WSL、Tailscale 为 Up；以太网、蓝牙 Disconnected |
+| M4：断网后网卡状态 | WLAN 2、WSL Disabled；Tailscale 服务停止并从网卡列表消失；外网探测超时 |
+| M4：离线安装退出码 / 是否报错 | 0 / 未报错，耗时 1.02 s |
+| M4：应用是否启动、进程路径 | 是，0.29 s；`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe` |
+| M4：恢复后网卡状态 | WLAN 2、WSL、Tailscale 均 Up；Tailscale 服务 Running |
+| J1：三种启动的进程数（1/1/1） | 1 / 1 / 1 |
+| J1：`open` 是否切到目标图、退出码 | 是，`status=success`，退出码 0 |
+| J2：`.jpg` 的 assoc 输出 | `.jpg=jpegfile` |
+| J2：HKCU/HKLM Classes 是否有 Image Viewer | 均无 |
+| J2：双击图片是否启动本应用 | 否；由 `WPS图片` 打开 |
+| 清理：卸载退出码、四项检查、`open` 退出码 | NSIS 0；MSI 再卸载 1605（已不存在）；目录/键/ARP/进程均为 0；`APP_NOT_FOUND`/2 |
+| 清理：缓存文件数 / 字节 | 6,080 / 28,957,450 B |
+
+**判定：** M2、M4、M5、J1、J2 均通过；M1 按风险决定跳过。
+
 ---
 
 ## 6. 性能实测
@@ -907,7 +962,7 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | NSIS 交互安装：SmartScreen / UAC / 向导 | 通过（1.0.1，2026-12-04，见 §5.11：首次有 SmartScreen、无 UAC、默认 per-user 路径、同哈希第二次无 SmartScreen） |
 | NSIS 卸载（交互） | 通过（2026-12-04，见 §5.2；缓存保留 26.4 MB） |
 | 同版本维护安装 | 已测（2026-12-04，见 §5.4：运行中会提示，取消即中止；关闭应用后完成，ARP 一条、无重复、`open` 正常） |
-| 升级安装 | 未测试 |
+| 升级安装 | 通过（MSI 1.0.0→1.0.1，见 §5.6：覆盖安装退出码 0，ARP 一条、版本 1.0.1） |
 | MSI 安装 | 通过（干净键后 per-machine 至 `C:\Program Files`；`open` 走 PROGRAMFILES 分支；用户只读 ACL；见 §5.6）；NSIS→MSI 顺序存在路径污染，见 §9 第 13 条 |
 | MSI 卸载 | 通过（2026-12-04，见 §5.6：安装目录 / HKLM·HKCU ARP / HKCU 键与父键 / 快捷方式均清理；缓存保留 6,065 文件 / 27.5 MB；`open` → `APP_NOT_FOUND`、退出码 2） |
 | MSI 修复 | 通过（2026-12-04，见 §5.6：`/fvomus` 退出码 0；同版本文件不重写；改名后重跑可补回主程序；`open` 正常） |
@@ -918,6 +973,12 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 应用运行中卸载 | 部分通过（Install 清单 §7 F5，见 §5.12）：两轮复跑；无单独运行中警告，确认页/进度页文案与按钮已读取；第一轮进程日志记录应用 1→0、卸载器退出码 0；卸载后目录 / ARP / 快捷方式清理、进程 0、无半删目录，`open` → `APP_NOT_FOUND`/2；精确点击时刻与有效截图未采集 |
 | 多用户 NSIS per-user（标准用户 / 中文用户名） | 通过（§5.13）：`ivtest` 与 `测试用户` 下 `/S` 退出码 0、产物与版本正确、HKCU ARP 1 条、快捷方式各 1、`open` success |
 | K3 标准用户装 MSI | 跳过（交互证据不再补测）：批准分支已实测——装到 `C:\Program Files\Image Viewer`、HKLM ARP 1 条、未被 NSIS 用户副本带偏；UAC 文案与取消分支按 2026-12-04 决定不采集（§5.13） |
+| M1 磁盘空间不足 | 跳过：人为占满系统盘风险高于收益；安装器不预检空间，包体约 3.8 MB（§5.14） |
+| M2 包路径含中文/空格 | 通过（§5.14）：NSIS 与 MSI 安装/卸载退出码均 0，版本 1.0.1，安装目标不变 |
+| M4 断网安装 | 通过（§5.14）：WLAN/WSL 禁用、Tailscale 停止且外网探测超时；NSIS 安装 0，应用正常启动，网络随后恢复 |
+| M5 安装中途取消 | 通过（§5.14）：第二页 Cancel 后无目录/ARP/键/进程残留；重装 0 |
+| J1 三种启动方式 | 通过（§5.14）：桌面快捷方式 / 直接 exe / CLI `open`，进程数 1/1/1，`open` 成功切图 |
+| J2 文件关联 | 通过（§5.14）：`.jpg=jpegfile`，无 Image Viewer Classes，双击由 WPS 图片打开 |
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
 | Agent Skill 全链路 | 通过（Codex 真实调用 2026-12-04，见 §9.2；契约自检 78/78） |
 | UI E2E | 未测试（V1.0 范围外） |
