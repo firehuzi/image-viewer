@@ -12,8 +12,8 @@ Image Viewer 是 Micro Tools Lab（刃研社旗下）的 Windows 桌面图片浏
 
 | 资产 | 用途 |
 | --- | --- |
-| `Image Viewer_1.0.1_x64-setup.exe` | NSIS 安装包。按当前用户安装，普通使用优先选它。 |
-| `Image Viewer_1.0.1_x64_en-US.msi` | MSI 安装包。需要管理员权限，按机器安装。 |
+| `Image.Viewer_1.0.1_x64-setup.exe` | NSIS 安装包。按当前用户安装，普通使用优先选它。 |
+| `Image.Viewer_1.0.1_x64_en-US.msi` | MSI 安装包。需要管理员权限，按机器安装。 |
 | `image-viewer.exe` | 独立 CLI，不包含在桌面安装包内；把所在目录加入 `PATH` 后使用。 |
 | `image-viewer-skill-1.0.1.zip` | Agent Skill，共 7 个文件，顶层目录为 `image-viewer/`。 |
 | `SHA256SUMS.txt` | 三个构建产物与桌面主程序的 SHA-256 清单。 |
@@ -32,8 +32,8 @@ Expand-Archive .\image-viewer-skill-1.0.1.zip -DestinationPath "$env:USERPROFILE
 ## 校验
 
 ```powershell
-Get-FileHash ".\Image Viewer_1.0.1_x64-setup.exe" -Algorithm SHA256
-Get-FileHash ".\Image Viewer_1.0.1_x64_en-US.msi" -Algorithm SHA256
+Get-FileHash ".\Image.Viewer_1.0.1_x64-setup.exe" -Algorithm SHA256
+Get-FileHash ".\Image.Viewer_1.0.1_x64_en-US.msi" -Algorithm SHA256
 Get-FileHash ".\image-viewer.exe" -Algorithm SHA256
 Get-FileHash ".\image-viewer-skill-1.0.1.zip" -Algorithm SHA256
 Get-FileHash ".\SHA256SUMS.txt" -Algorithm SHA256
@@ -41,10 +41,10 @@ Get-FileHash ".\SHA256SUMS.txt" -Algorithm SHA256
 
 | 资产 | SHA-256 |
 | --- | --- |
-| `Image Viewer_1.0.1_x64-setup.exe` | `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd` |
-| `Image Viewer_1.0.1_x64_en-US.msi` | `07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa` |
+| `Image.Viewer_1.0.1_x64-setup.exe` | `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd` |
+| `Image.Viewer_1.0.1_x64_en-US.msi` | `07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa` |
 | `image-viewer.exe` | `3b4a78008fb999d71270e56e4100ad72c2d97e054bc95108e5dbc77a8735b30f` |
-| `image-viewer-skill-1.0.1.zip` | `5f1935453505c3ece5cf9e3a8b25211805b000737f73339812b52c9caadb456b` |
+| `image-viewer-skill-1.0.1.zip` | `0268e4167a07233744f0c76cffda27708828b20be1d75b4cf73660cbc107cf19` |
 | `SHA256SUMS.txt` | `1a8c4f9721b5f602ca4e99e02b7d7551f2056fded6eb71c512ca7736585c0be6` |
 
 ## 已知限制

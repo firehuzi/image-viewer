@@ -46,8 +46,8 @@ JPEG / JPG、PNG、WebP、GIF（仅首帧，`animated` 字段标注 GIF 与 WebP
 
 | 资产 | 用途 |
 | --- | --- |
-| [Image Viewer 1.0.1 NSIS 安装包](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image%20Viewer_1.0.1_x64-setup.exe) | 按当前用户安装，日常使用优先选择 |
-| [Image Viewer 1.0.1 MSI](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image%20Viewer_1.0.1_x64_en-US.msi) | 按机器安装，需要管理员权限 |
+| [Image Viewer 1.0.1 NSIS 安装包](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image.Viewer_1.0.1_x64-setup.exe) | 按当前用户安装，日常使用优先选择 |
+| [Image Viewer 1.0.1 MSI](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image.Viewer_1.0.1_x64_en-US.msi) | 按机器安装，需要管理员权限 |
 | [独立 CLI `image-viewer.exe`](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/image-viewer.exe) | 不包含在桌面安装包内，需单独放入 `PATH` |
 | [Agent Skill](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/image-viewer-skill-1.0.1.zip) | 解压到 Agent 的 skills 目录 |
 | [SHA-256 清单](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/SHA256SUMS.txt) | 校验构建产物 |

@@ -8,7 +8,7 @@
 image-viewer --version
 ```
 
-输出 `image-viewer 1.0.0`、退出码 0 → 继续。否则报告未安装并停止。
+输出 `image-viewer 1.0.1`、退出码 0 → 继续。否则报告未安装并停止。
 
 ## 2. 扫描单层
 

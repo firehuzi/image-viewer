@@ -17,6 +17,8 @@
 4. **当前机器已回到未安装状态（2026-12-04 运行中卸载后复核）**：`%LOCALAPPDATA%\Image Viewer` 不存在，ARP 0 条，快捷方式 0，应用进程 0；`open` 返回 `APP_NOT_FOUND`、退出码 2。缓存保留 6,080 文件 / 28,957,450 B；`HKCU\Software\Micro Tools Lab\Image Viewer` 仍保留默认值与 `Installer Language`。安装与卸载记录见 `TESTING.md` §5.11–§5.12。
 5. **最新代码/配置提交为 `dfc69e4`（安装验收文档 + `.gitattributes`），已推送 `origin/main`；CI run #11 的 `rust` / `frontend` / `versions` 三个 job 全绿。** 此前 `4178eb1` 为 run #8；`efdbd0b`、`5fadc2a` 触发的纯文档运行（#9、#10）按约定不登记。记录 run #11 的纯文档提交 `c24b2f8` 已推送，该提交触发的 run #12 按约定不登记；工作区干净。
 
+**发布状态（2026-12-04）：** GitHub 仓库已转为公开；[`v1.0.1` Release](https://github.com/firehuzi/image-viewer/releases/tag/v1.0.1) 已发布，包含 NSIS、MSI、独立 CLI、Skill ZIP 与 `SHA256SUMS.txt` 五个资产。Release 准备提交 `4831fd1` 的 CI run #14 三个 job 全绿；最终资产名修正与文档提交作为 `v1.0.1` 标签目标。
+
 ---
 
 ## 0. 一句话
@@ -85,7 +87,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 **关键发现：** NSIS 安装时会把 `$INSTDIR` 写进 `HKCU\Software\Micro Tools Lab\Image Viewer` 的**默认值**（卸载时只有勾选"删除应用数据"才清）；MSI 的 WiX 模板按序搜索 NSIS 默认值与 MSI 的 `InstallDir`，最后命中者生效。先 NSIS 后 MSI 会导致"机器级登记 + 用户目录文件"，卸载 NSIS 还会删掉共用的主程序。详见 §9 第 15 条与 `TESTING.md` §5.6、§5.8。已按 SPEC §2.1 用自定义模板切断这条继承，1.0.1 A/B 复测确认修复生效（`TESTING.md` §5.10）。
 
-**下一步（接手即做）：** 1）在宿主机审阅并提交这批改动、`.gitattributes` 与 `SHA256SUMS.txt`；`SHA256SUMS.txt` 已被换行规则归一化、无内容差异，但该提交含仓库配置，不属于纯文档，按 `TESTING.md` §9.1 触发并登记 CI；2）如需把 F5 从"结果通过、交互细节未捕获"补成完整记录，重装后按清单 §7 F5 再跑一次并记录提示原文与进程退出时点；3）多用户验证。SmartScreen / UAC / 向导页观察已完成（§5.11），运行中卸载结果见 §5.12；`/D` 已决定跳过。发布校验脚本已于 2026-12-04 在 1.0.1 产物上复跑通过（§5.7、§5.10）。
+**下一步（接手即做）：** 1）如需把 F5 从"结果通过、交互细节未捕获"补成完整记录，重装后按清单 §7 F5 再跑一次并记录提示原文与进程退出时点；2）多用户验证；3）维护公开 Release 的下载链接与哈希。SmartScreen / UAC / 向导页观察已完成（§5.11），运行中卸载结果见 §5.12；`/D` 已决定跳过。发布校验脚本已于 2026-12-04 在 1.0.1 产物上复跑通过（§5.7、§5.10）。
 
 ### 最近改动（按时间）
 

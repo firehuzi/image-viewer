@@ -15,6 +15,8 @@ V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成�
 
 共存问题已在 1.0.1 上修复并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改变 MSI 主程序哈希；先 MSI 后 NSIS 时交叉卸载无连带删除（`TESTING.md` §5.10；修复前 1.0.0 的两轮见 §5.8–§5.9）。安装包未签名（2026-12-04 决定暂缓，发布附 `SHA256SUMS.txt`）。GitHub 仓库已建立并转为公开，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；1.0.1 提交 `4178eb1` 触发的 [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) 同样三个 job 全绿。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.1 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
 
+[`v1.0.1` 公开 Release](https://github.com/firehuzi/image-viewer/releases/tag/v1.0.1) 已发布，包含 NSIS、MSI、独立 CLI、Agent Skill ZIP 与 SHA-256 清单五个资产；Release notes 记录安装、校验、Skill 安装和已知限制。
+
 | 交付门槛 | 结果 |
 | --- | --- |
 | Shared Core + CLI + Desktop | 完成 |
