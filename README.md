@@ -66,6 +66,8 @@ target\release\image-viewer.exe   2,354,688 B
 
 安装包未签名（2026-12-04 决定暂缓，理由见 `HANDOFF.md` §8.1），Windows SmartScreen 可能提示"未知发布者"。每个发布用 `powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1` 生成 `SHA256SUMS.txt`；下载后用 `Get-FileHash <文件> -Algorithm SHA256` 对照。
 
+**界面语言（1.0.1）：** 桌面界面为中文硬编码，不跟随系统语言；NSIS 安装向导默认英文（MSI 为 `en-US`）；CLI 的帮助与错误消息为英文。中文用户的实际组合是"英文向导 + 中文界面 + 英文 CLI"。安装器中文化与界面双语不在 1.0.1 范围，取舍见 `HANDOFF.md` §8.4。
+
 ### 从源码构建
 
 前置条件：Windows 11（V1.0 仅支持 Windows）、WebView2（Win11 自带）、Rust 1.79+、Node.js 18 或更高（Vite 5 的最低要求；本项目实测 v24.15.0）、Visual Studio 2022 Build Tools（MSVC 工具链）。本项目实测环境为 rustc 1.100.1。

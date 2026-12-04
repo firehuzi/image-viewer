@@ -33,8 +33,8 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 ## 1. 当前状态
 
-- **交接基线：** `v1.0.1` 标签指向 `afa7ae9 Align v1.0.1 release assets and skill version`，仓库已转为公开（`https://github.com/firehuzi/image-viewer`）；其后 `948c1d3`（路径记录约定）与 `a7c8ec9`（多用户验证与发布 CI 记录）为纯文档提交，具体 HEAD 以 `git log -1` 为准。
-- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）→ `4178eb1`（1.0.1 构建、WiX 模板、`SHA256SUMS.txt` 与文档）→ `efdbd0b`（记录 run #8）→ `5fadc2a`（记录 efdbd0b）→ `dfc69e4`（安装验收文档、运行中卸载记录与 `.gitattributes`）→ `4831fd1`（Release 准备）→ `afa7ae9`（对齐 Release 资产名与 Skill 版本，打 `v1.0.1`）→ `948c1d3`（路径记录约定）→ `a7c8ec9`（多用户验证与发布 CI 记录）。
+- **交接基线：** `v1.0.1` 标签指向 `afa7ae9 Align v1.0.1 release assets and skill version`，仓库已转为公开（`https://github.com/firehuzi/image-viewer`）；其后 `948c1d3`（路径记录约定）、`a7c8ec9`（多用户验证与发布 CI 记录）与 `8900bb3`（对齐 CI 登记汇总）为纯文档提交，具体 HEAD 以 `git log -1` 为准。
+- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）→ `4178eb1`（1.0.1 构建、WiX 模板、`SHA256SUMS.txt` 与文档）→ `efdbd0b`（记录 run #8）→ `5fadc2a`（记录 efdbd0b）→ `dfc69e4`（安装验收文档、运行中卸载记录与 `.gitattributes`）→ `4831fd1`（Release 准备）→ `afa7ae9`（对齐 Release 资产名与 Skill 版本，打 `v1.0.1`）→ `948c1d3`（路径记录约定）→ `a7c8ec9`（多用户验证与发布 CI 记录）→ `8900bb3`（对齐 CI 登记汇总）。
 - **`4178eb1` 的内容：**
   - 文档：`HANDOFF.md`、`TESTING.md`、`README.md`、`REPORT_V1.0.md`、`SECURITY.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`docs/ACCEPTANCE_INSTALL.md`、`docs/SPEC_V1.1.md`（§2.1）。
   - 新增：`scripts/release-hashes.ps1`、`apps/desktop/src-tauri/wix/main.wxs`、`SHA256SUMS.txt`。
@@ -352,9 +352,9 @@ contact-sheet 100           284.0 ms
 
 ### 8.4 待决定的产品问题（2026-12-04）
 
-- **界面语言与安装器语言不一致。** 桌面 UI 全部中文硬编码，没有 i18n，不跟随系统语言；NSIS 未配置 `languages`（Tauri 默认 `["English"]`），MSI 为 `en-US`；CLI 的帮助与错误消息是英文；README 与 Release notes 是中文。中文用户的实际体验是"英文向导 + 中文界面 + 英文 CLI"。建议先只在 README 与 Release notes 写明这一点（零成本）；安装器中文化放 1.0.2（NSIS `languages: ["SimpChinese","English"]`，MSI `language: ["zh-CN","en-US"]` 会多出一个 `_zh-CN.msi`，需要重构建、重跑安装观察、重记哈希、发新版本）；UI 双语先不做，除非出现明确的英文用户。
+- **界面语言与安装器语言不一致（已披露，2026-12-04）。** 桌面 UI 全部中文硬编码，没有 i18n，不跟随系统语言；NSIS 未配置 `languages`（Tauri 默认 `["English"]`），MSI 为 `en-US`；CLI 的帮助与错误消息是英文。中文用户的实际体验是"英文向导 + 中文界面 + 英文 CLI"。已写入 README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文。安装器中文化留待 1.0.2（NSIS `languages: ["SimpChinese","English"]`，MSI `language: ["zh-CN","en-US"]` 会多出一个 `_zh-CN.msi`，需要重构建、重跑安装观察、重记哈希、发新版本）；UI 双语先不做，除非出现明确的英文用户。
 - **截图功能已决定不加（2026-12-04）。** 理由：会把"只读浏览器"变成"生产图片的工具"，与 Win+Shift+S 等成熟工具差异化弱，像素正确性无法在 CI 验证，屏幕捕获 API 还会加重未签名包的信任问题。备选是"从剪贴板打开图片"（只读、无新权限），或另立一条 Micro Tools Lab 工具。下一版重新提出前，先回应这三条。
-- **发布说明缺语言声明。** README 与 Release notes 目前没有"界面中文、安装器与 CLI 英文"这句话；Release notes 已说明 GitHub 会把资产名空格规范成点号。
+- **发布说明语言声明已补（2026-12-04）。** README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文已写明"界面中文、安装器与 CLI 英文"。Release notes 已说明 GitHub 会把资产名空格规范成点号。
 
 ---
 
@@ -435,10 +435,10 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 ## 12. 新会话开场
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）与 `docs/ACCEPTANCE_INSTALL.md`；安装验收的实测细节在 `TESTING.md` §5.2–§5.13。
-2. 先跑 `git status`：`v1.0.1` 标签指向 `afa7ae9`（1.0.1 公开发布提交），其后 `948c1d3`（路径约定）与 `a7c8ec9`（多用户验证与发布 CI 记录）为纯文档提交；实际 HEAD 以 `git log -1` 为准。CI run #16、#17（发布提交的分支/标签运行）与 run #18（纯文档）三个 job 全绿，登记表见 `TESTING.md` §9.1。工作区若只剩本交接文件刷新，属纯文档。
+2. 先跑 `git status`：`v1.0.1` 标签指向 `afa7ae9`（1.0.1 公开发布提交），其后 `948c1d3`（路径约定）、`a7c8ec9`（多用户验证与发布 CI 记录）与 `8900bb3`（对齐 CI 登记汇总）为纯文档提交；实际 HEAD 以 `git log -1` 为准。CI run #16、#17（发布提交的分支/标签运行）与 run #18（纯文档）三个 job 全绿，登记表见 `TESTING.md` §9.1。工作区若只剩本交接文件刷新，属纯文档。
 3. 基线（均为 1.0.1 构建后）：`cargo test` 93、`npm run test` 44、`cd src-tauri && cargo test --lib` 3、`verify-skill.ps1` 78/78（2026-12-04 宿主机）；CI run #1–#4、#6、#8、#11、#16、#17 全绿；Skill 真实 Codex 调用通过（`TESTING.md` §9.2）。
 4. 机器状态（2026-12-04 多用户验证后复核）：**未安装。** 三处安装目录均不存在，ARP 0 条，快捷方式 0，进程 0，`open` → `APP_NOT_FOUND`、退出码 2。临时账户 `ivtest`、`测试用户` 及对应 `Win32_UserProfile` 已删除。缓存与 `HKCU` 键本次未重新采集；缓存曾在运行中卸载后为 6,080 文件 / 28,957,450 B。开工前仍先 `Test-Path` 三处目录与键确认。产物：NSIS / MSI / 桌面 exe / CLI 均为 1.0.1，哈希见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`；1.0.0 旧包仍在 bundle 目录但仅作历史。
-5. 下一步优先级：在 README 与 Release notes 补"界面中文、安装器与 CLI 英文"的说明（§8.4）> 需要时补捕 F5 与 K3 的交互细节。多用户验证已完成（§5.13）；运行中卸载结果在 §5.12；SmartScreen / UAC / 向导已测（§5.11），`/D` 已决定跳过（清单 §C3）；B 轮可选的"残键下维护安装"因 UAC 取消未执行。共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。截图功能已决定不加（§8.4）。代码签名已决定暂缓（成本，§8.1）。
+5. 界面语言说明已补进 README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub `v1.0.1` Release 正文（2026-12-04，§8.4）。之后按需补捕 F5 与 K3 的交互细节。多用户验证已完成（§5.13）；运行中卸载结果在 §5.12；SmartScreen / UAC / 向导已测（§5.11），`/D` 已决定跳过（清单 §C3）；B 轮可选的"残键下维护安装"因 UAC 取消未执行。共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。截图功能已决定不加（§8.4）。代码签名已决定暂缓（成本，§8.1）。
 6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
 7. 用户负责在 Windows 上跑 cargo / npm / 安装包 / PowerShell；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
 8. 沙箱跑 `git status` 会在 `.git/index.lock` 留锁且 `rm` 被拒；先 `allow_cowork_file_delete`，再删锁，否则宿主机 git 会被锁住。

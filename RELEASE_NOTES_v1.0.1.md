@@ -50,6 +50,7 @@ Get-FileHash ".\SHA256SUMS.txt" -Algorithm SHA256
 ## 已知限制
 
 - 安装包未签名，Windows SmartScreen 可能显示“未知发布者”；请用上面的 SHA-256 校验文件。
+- 界面语言不统一：桌面 UI 为中文（硬编码，不跟随系统语言），安装向导为英文，CLI 帮助与错误消息为英文。1.0.1 未做安装器中文化与界面双语。
 - 当前只支持 Windows。实机验证环境为 Windows 11；机器需要 WebView2。
 - 支持 JPEG/JPG、PNG、WebP 与 GIF；GIF 仅显示首帧，`animated` 字段标注 GIF 与 WebP。不支持 BMP、TIFF、RAW、PSD、AI、SVG 或视频。
 - 不解析 EXIF，也不理解图片内容；它提供元数据、缩略图与联系表。
