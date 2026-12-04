@@ -1,9 +1,9 @@
 # Image Viewer V1.0 Development Report
 
-**日期：** 2026-12-03
+**日期：** 2026-12-04
 **产品：** Image Viewer
 **产品线：** Micro Tools Lab（刃研社旗下）
-**版本：** 1.0.0
+**版本：** 1.0.1
 **平台：** Windows（macOS 未实现）
 **仓库：** `D:\Projects\MicroToolsLab\image-viewer`
 
@@ -11,9 +11,9 @@
 
 ## 0. 结论摘要
 
-V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成；NSIS 包已在本机安装并启动，CLI 与安装版版本一致为 1.0.0。`open` 的桌面 exe 定位按实际安装结果修正后通过冷启动与单实例转发。
+V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成；1.0.1 安装包已在本机完成安装、卸载、修复、升级与共存 A/B 复测，CLI 与安装版版本一致为 1.0.1。`open` 的桌面 exe 定位按实际安装结果修正后通过冷启动与单实例转发。
 
-仍存在的关键缺口：升级、卸载、MSI 安装未测试；代码签名未配置。GitHub 私有仓库已建立，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，2026-12-04 在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.0 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
+共存问题已在 1.0.1 上修复并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改变 MSI 主程序哈希；先 MSI 后 NSIS 时交叉卸载无连带删除（`TESTING.md` §5.10；修复前 1.0.0 的两轮见 §5.8–§5.9）。安装包未签名（2026-12-04 决定暂缓，发布附 `SHA256SUMS.txt`）。GitHub 私有仓库已建立，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；1.0.1 这批改动的 CI 运行待提交后登记。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.1 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
 
 | 交付门槛 | 结果 |
 | --- | --- |
@@ -21,13 +21,16 @@ V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成�
 | 自动化测试 | Rust 93 / Vitest 44 / parity 3，通过 |
 | 手工冒烟 | 9/9 通过 |
 | 性能实测 | 完成，单机结果 |
-| 安装包 | NSIS / MSI 已生成 |
+| 安装包 | NSIS / MSI 1.0.1 已生成 |
 | NSIS 安装与启动 | 通过 |
 | `open` 冷启动与单实例转发 | 通过 |
 | 打包版内存复核 | 单次观察：155 MB → 201 MB / 7 进程 |
 | 五份文档 | 完成 |
 | Agent Skill 全链路 | 通过（契约自检 78/78；Codex 真实调用 2026-12-04） |
-| 升级 / 卸载 / MSI 安装 | **未测试** |
+| 卸载（NSIS / MSI） | 通过（2026-12-04） |
+| MSI 修复 | 通过（2026-12-04，含缺失文件补回） |
+| MSI 升级（1.0.0→1.0.1） | 通过（2026-12-04） |
+| 共存 | 通过（1.0.1，2026-12-04）：A/B 复测均通过；修复前 1.0.0 的顺序风险记录在 §5.8–§5.9，修复见 §5.10 |
 
 ---
 
@@ -35,14 +38,14 @@ V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成�
 
 | 交付物 | 路径 | 状态 |
 | --- | --- | --- |
-| 桌面安装包（NSIS） | `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe` | 已生成并安装 |
-| 桌面安装包（MSI） | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.0_x64_en-US.msi` | 已生成，未安装 |
+| 桌面安装包（NSIS） | `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe` | 已生成并完成安装 / 卸载 / 共存复测 |
+| 桌面安装包（MSI） | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi` | 已生成；已安装、卸载、修复与升级 |
 | 桌面可执行文件 | `apps\desktop\src-tauri\target\release\image-viewer-desktop.exe` | 已生成 |
 | CLI 可执行文件 | `target\release\image-viewer.exe` | 已生成，独立分发 |
 | Agent Skill | `skills\image-viewer\`（7 个文件，816 行） | 完成：契约自检 78/78；Codex 真实调用 2026-12-04 |
 | 文档 | 根目录 5 份 + `docs\SPEC_V1.1.md` | 完成 |
 
-安装后的实际路径：`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。安装版 `ProductVersion` 为 `1.0.0`。
+安装后的实际路径：NSIS 为 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`，MSI 为 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。安装版 `ProductVersion` 为 `1.0.1`。
 
 ---
 
@@ -172,14 +175,14 @@ skills/image-viewer/
 | --- | --- | --- | --- |
 | `cargo test` | 93 | 通过 | 2026-12-04 宿主机重跑，含新增 3 个路径用例 |
 | Vitest | 44 | 通过 | 2026-12-03 宿主机记录，本次未重跑 |
-| parity `cargo test --lib` | 3 | 通过 | 2026-12-03 宿主机记录；桌面代码未改动 |
+| parity `cargo test --lib` | 3 | 通过 | 2026-12-04 1.0.1 构建后 |
 | `npm run build` | — | 通过 | `tsc --noEmit && vite build` |
 | 桌面手工冒烟 | 9/9 | 通过 | 目测，非自动化 E2E |
 | 打包 | — | 通过 | NSIS + MSI |
 | NSIS 安装 / 启动 | — | 通过 | per-user |
 | `open` 冷启动 | — | 通过 | 进程数 0→1，JSON success |
 | `open` 单实例转发 | — | 通过 | 进程数保持 1，窗口置前，切到目标图 |
-| 版本一致性 | — | 通过 | CLI 与安装版均为 1.0.0 |
+| 版本一致性 | — | 通过 | CLI 与安装版均为 1.0.1 |
 
 测试明细与用例分布见 [TESTING.md](TESTING.md)。
 
@@ -224,7 +227,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - Tauri 仅 7 个 command；capabilities 只有 `core:default` 与 `dialog:default`。
 - `tauri-plugin-fs` 仅是 dialog 的传递依赖，未初始化、无 `fs:*` 权限。
 - `csp` 为 `null`；未做 CSP 加固评估。
-- 安装包未做代码签名。
+- 安装包未做代码签名（2026-12-04 决定暂缓；发布附 `SHA256SUMS.txt` 供校验）。
 
 ---
 
@@ -232,13 +235,14 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 
 | 产物 | 大小 | SHA-256 |
 | --- | --- | --- |
-| NSIS `Image Viewer_1.0.0_x64-setup.exe` | 2,555,562 B（2.44 MiB） | `adf3379fae0f47ea68e57e98e97ee86bb4bd216ff8feed3b6e69ec995b7375c4` |
-| MSI `Image Viewer_1.0.0_x64_en-US.msi` | 3,776,512 B（3.60 MiB） | `9da18b60eb35b4eca8adca0f3b497d4874f617f830fccb50e273246d0d611c1c` |
-| CLI `image-viewer.exe` | 2,353,664 B（2.24 MiB） | `6145d214e7b7e35c81fdfc8943e583f51c8e7461d62394bcfee739f3ae8d03ad` |
+| NSIS `Image Viewer_1.0.1_x64-setup.exe` | 2,552,728 B（2.43 MiB） | `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd` |
+| MSI `Image Viewer_1.0.1_x64_en-US.msi` | 3,776,512 B（3.60 MiB） | `07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa` |
+| 桌面 exe `image-viewer-desktop.exe` | 11,162,112 B（10.64 MiB） | `c169ea173accabb33232e1df3d6805d12c730071d6d0f01170b04f5ecfc8b6af` |
+| CLI `image-viewer.exe` | 2,354,688 B（2.25 MiB） | `3b4a78008fb999d71270e56e4100ad72c2d97e054bc95108e5dbc77a8735b30f` |
 
-桌面 exe 大小 11,162,112 B（10.64 MiB）。CLI 哈希是修正 `open` 定位后重新构建的版本；NSIS / MSI 仍是 18:27 的桌面构建，桌面代码未改动。2026-12-04 的 `info` / `open` 路径修复未重新构建 release 产物，上表是 2026-12-03 的构建结果。
+以上为 2026-12-04 的 1.0.1 构建，`SHA256SUMS.txt` 与四条哈希逐条一致。本构建 MSI 的 ProductCode 为 `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`。2026-12-03 的 1.0.0 包仍留在 bundle 目录，仅作历史记录。
 
-已安装：NSIS，per-user，实际路径 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。MSI 未安装。升级、卸载、开始菜单快捷方式、SmartScreen 提示、安装目录写权限均未测试。
+安装状态（2026-12-04）：NSIS（per-user，`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`）与 MSI（per-machine，装到 `C:\Program Files\Image Viewer`）均完成安装与卸载；MSI 修复 `/fvomus` 走通（同版本文件不重写；改名后重跑可补回主程序）；1.0.1 覆盖 1.0.0 升级通过。修复版 1.0.1 复跑共存 A/B：先 NSIS 后 MSI 时 MSI 的 `INSTALLDIR` 为 Program Files、卸载 NSIS 后主程序哈希不变；先 MSI 后 NSIS 交叉卸载无连带删除；清场后目录、ARP、注册表键、快捷方式与进程均为空，缓存保留 6,065 文件 / 28.8 MB（`TESTING.md` §5.10）。SmartScreen 提示仍未测试。
 
 ---
 
@@ -253,11 +257,11 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - NSIS / MSI 构建；NSIS 安装与启动。
 - `open` 冷启动、单实例转发、窗口置前与切图回归。
 - `resolve_desktop_exe` 按实际安装文件名修正。
-- CLI 与安装版版本 1.0.0。
+- CLI 与安装版版本 1.0.1。
 - 打包版内存单次复核（155 → 201 MB / 7 进程）。
 - `info` / `open` 路径绝对化：改为先 `std::path::absolute`，新增 3 个 CLI 用例，`cargo test` 93/93 通过。
 - LICENSE（MIT，Copyright (c) 2026 刃研社）。
-- `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`。
+- `tool.json` 更新为 `1.0.1 / released`，`entry.desktop` 为 `image-viewer-desktop.exe`。
 - `scripts/check-versions.mjs`：四处版本一致性校验，本地跑通（一致与不一致两种输入）。
 - GitHub 私有仓库 `https://github.com/firehuzi/image-viewer` 已建立并推送 `main`；CI 多轮全绿（run #1–#4、#6，见 `TESTING.md` §9.1）。
 - Agent Skill：契约自检 78/78；Codex 真实调用通过原图未变（2026-12-04）。
@@ -267,17 +271,17 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - 权限处理：CLI 有一次手工记录；桌面无权限目录未实测，无自动化。
 - 性能：单机、系统缓存偏乐观；无跨设备、冷磁盘、长时间测试。
 - 内存：一次目测，无 heap snapshot、无重复测量。
-- 安装生命周期：安装、启动、`open` 通过；升级、卸载、MSI 安装未测。
+- 安装生命周期：NSIS 与 MSI 的安装、卸载、`open` 回归通过，MSI 修复与 1.0.1 升级通过；修复前 1.0.0 的共存 A/B 两轮已记录（`TESTING.md` §5.8–§5.9），1.0.1 修复版 A/B 复测通过（§5.10）。
 
 ### 未完成
 
-- 安装包代码签名未配置。
+- 安装包未签名：暂缓（证书成本；EV 自 2024 年起不再自动通过 SmartScreen）。发布以 `SHA256SUMS.txt` 提供完整性校验。
 - macOS 未实现（V1.0 范围外）。
 
 ### 未测试
 
 - 桌面 UI 自动化 E2E（V1.0 明确不在范围）。
-- 升级安装、卸载、MSI 安装、开始菜单快捷方式、SmartScreen 行为、安装目录 ACL。
+- SmartScreen 行为、应用运行中卸载、`/D` 自定义目录、多用户账号下的共存后果。
 - 权限拒绝的自动化测试；桌面无权限目录。
 - WebView2 heap snapshot。
 - 其他 reparse point 类型（OneDrive 等云端占位文件）。
@@ -290,7 +294,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 
 1. git / GitHub 准备工作已完成：私有仓库已创建、`tool.json.repo` 已填写，首次 CI 的 `rust` / `frontend` / `versions` 三个任务均通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；后续推送继续以 Actions 结果为准。
 2. Skill 已完成一次真实调用（scan / contact-sheet）；如需更完整覆盖，可补 `find` / `thumbnails` 与异常路径的真实调用记录。
-3. 补安装生命周期测试：升级、卸载、MSI 安装；再决定是否做代码签名。
+3. 补 SmartScreen 观察。共存问题已在 1.0.1 修复并复跑 A/B 通过（`TESTING.md` §5.10）：先 NSIS 后 MSI 时 MSI 仍装到 Program Files、卸载 NSIS 不动 MSI 主程序；修复前 1.0.0 的顺序风险见 §5.8–§5.9。签名已暂缓（证书成本），如日后分发规模上来再评估。
 4. 若后续再出现内存增长，做 WebView2 heap snapshot；预览的大文件 IPC 可考虑改 asset 协议。
 5. 权限拒绝加自动化用例（构造受限目录或使用测试账号）。
 6. macOS 留到后续版本，不在 V1.0 内承诺。

@@ -269,18 +269,18 @@ dependencies = [
 
 [[package]]
 name = "image-core"
-version = "1.0.0"
+version = "1.0.1"
 
 [[package]]
 name = "image-scanner"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "image-core",
 ]
 
 [[package]]
 name = "image-viewer-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "clap",
  "image",
@@ -479,7 +479,7 @@ dependencies = [
 
 [[package]]
 name = "sheet-engine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ab_glyph",
  "image",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "thumbnail-engine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "image",
  "image-core",

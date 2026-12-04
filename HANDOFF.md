@@ -1,13 +1,21 @@
-# 交接文件 — Image Viewer V1.0（交付完成；剩余代码签名与安装生命周期）
+# 交接文件 — Image Viewer（1.0.1 已构建；共存修复通过 A/B 复测）
 
 **日期：** 2026-12-04
 **项目路径：** `D:\Projects\MicroToolsLab\image-viewer`
 **产品线：** Micro Tools Lab（刃研社旗下）
-**版本：** 1.0.0
+**版本：** 1.0.1（代码与安装包，2026-12-04 重建并复测；`SHA256SUMS.txt` 已生成）
 **唯一实现依据：** `docs/SPEC_V1.1.md`
 **当前文档：** `README.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`SECURITY.md`、`TESTING.md`、`REPORT_V1.0.md`
 
 > `HANDOFF_GIT_CI.md` 是历史任务书，已过期，不要当现状读。
+
+## 当前交接点（先读这五条）
+
+1. **1.0.1 已构建，四处声明与两个 `Cargo.lock` 一致**（根 `Cargo.toml`、`apps/desktop/package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`）；`node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.0.1.`；`tool.json` 已改为 1.0.1 / released。
+2. **共存修复已构建，并在 1.0.1 上通过 A/B 复测。** 先 NSIS 后 MSI 时 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后 MSI 主程序哈希不变、`open` 走 `PROGRAMFILES`；先 MSI 后 NSIS 时两份真并存、交叉卸载无连带删除（`TESTING.md` §5.10）。
+3. **全套测试已在 1.0.1 构建后重跑**：`cargo test` 93/93、`npm run test` 44/44、parity 3/3、`verify-skill.ps1` 78/78；`SHA256SUMS.txt` 四条哈希与产物一致。
+4. **机器当前干净**：三处安装目录不存在、ARP 0 条、`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在、快捷方式 0、进程 0；缓存保留 6,065 文件 / 28,795,606 B。
+5. **工作区改动与 `SHA256SUMS.txt` 未提交**，且这批改动含代码与脚本（版本号、`cli.rs` 测试、`verify-skill.ps1`、`wix/main.wxs`、`tauri.conf.json`），提交后触发的 CI 运行必须按实际结果登记。
 
 ---
 
@@ -15,15 +23,22 @@
 
 Windows 桌面图片浏览器 + 独立 CLI + Agent Skill，Tauri 2 + Rust，桌面与 CLI 共用一个核心。承诺：不修改、不移动、不上传原图；桌面与 CLI 对同一文件返回完全一致的格式与尺寸。
 
-V1.0 已可用并在本机安装；`open` 冷启动与单实例转发已回归；git / GitHub / CI 已完成；Agent Skill 已有契约自检（78/78）与一次真实 Codex 调用。仍未完成：代码签名（需要证书）、安装升级/卸载/MSI/ACL 等生命周期验证。
+V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；git / GitHub / CI 已完成；Agent Skill 已有契约自检（78/78）与一次真实 Codex 调用。
+
+2026-12-04 的**安装生命周期验收**（清单：`docs/ACCEPTANCE_INSTALL.md`）已完成核心部分：NSIS 的卸载、全新安装、同版本维护安装、静默安装/卸载（`TESTING.md` §5.2–§5.5）；MSI 安装、卸载、修复与升级（§5.6）；修复前 1.0.0 的共存 A、B 两轮（§5.8–§5.9）。共存问题按 SPEC §2.1 改自定义 WiX 模板切断 NSIS 目录继承后，**1.0.1 已重建并复跑 A/B 通过**（§5.10）：先 NSIS 后 MSI 时 MSI 稳定装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改 MSI 主程序哈希，`open` 改走 `PROGRAMFILES`；先 MSI 后 NSIS 时交叉卸载无连带删除。全套测试在 1.0.1 上重跑（93/93、44/44、3/3、78/78），产物哈希见 `SHA256SUMS.txt`。**机器当前干净**（清场后目录、ARP、键、快捷方式、进程均为 0，缓存保留 6,065 文件 / 28.8 MB）。之后剩余：SmartScreen / UAC 观察、`/D`、应用运行中卸载、多用户验证；代码签名暂缓（成本，见 §8.1），发布以 `SHA256SUMS.txt` 提供完整性校验。
 
 ---
 
 ## 1. 当前状态
 
-- **交接基线：** 上一提交为 `27dcc2d Add skill contract self-check: 78/78`，已推送 `origin/main`（`https://github.com/firehuzi/image-viewer`，私有）；本次交接文档提交后 HEAD 再前进一笔。
-- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）。
-- **交接提交：** 本文件与 `TESTING.md` / `README.md` / `REPORT_V1.0.md` 的"真实 Agent 调用"更新应在 `27dcc2d` 之后合并为一次提交。开工先跑 `git status`；若工作区干净，说明已提交；若只有这四个文档，直接提交即可。
+- **交接基线：** HEAD 为 `5bae8c6 Record real Agent skill invocation`（在 `27dcc2d` 之后），已推送 `origin/main`（`https://github.com/firehuzi/image-viewer`，私有）。
+- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）。
+- **工作区（交接时未提交，均未提交过）：**
+  - 文档：`HANDOFF.md`、`TESTING.md`、`README.md`、`REPORT_V1.0.md`、`SECURITY.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`（修改）、`docs/ACCEPTANCE_INSTALL.md`（修改，含 §9 全部改写）、`docs/SPEC_V1.1.md`（新增 §2.1）。
+  - 新增：`scripts/release-hashes.ps1`（首次运行修过 PS 5.1 绝对路径 bug，§5.7）、`apps/desktop/src-tauri/wix/main.wxs`（自定义 WiX 模板，SPEC §2.1）。
+  - 代码/配置：`Cargo.toml`、`apps/desktop/package.json`、`apps/desktop/package-lock.json`、`apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/src-tauri/Cargo.toml`（四处版本升 1.0.1 + `wix.template`）、`crates/cli/tests/cli.rs`（版本断言改 `CARGO_PKG_VERSION`）、`apps/desktop/src/App.tsx`（版本占位）、`scripts/verify-skill.ps1`（期望版本改读 `tauri.conf.json`）。
+  - 两个 `Cargo.lock` 已随 1.0.1 构建回写为 1.0.1；`SHA256SUMS.txt` 已生成但未提交。
+  - 新会话先跑 `git status`；这批改动含代码与脚本，按 CI 规则需登记新运行。
 - **CI 规则：** 纯文档提交触发的新运行不逐条登记（run #5 未登记）；含代码或脚本的提交按实际结果登记，最后一条为 run #6。登记表见 `TESTING.md` §9.1。
 
 | 运行 | 提交 | 结果 |
@@ -48,13 +63,42 @@ V1.0 已可用并在本机安装；`open` 冷启动与单实例转发已回归�
 | 5 集成证明 | 完成 | parity 3/3；`cargo tree` 无 tauri |
 | 6 QA / 性能 | 完成 | 性能实测、只读抽样、权限手检 |
 | 7 交付 | 完成（签名除外） | 打包、NSIS 安装、`open` 回归、文档/报告、git、GitHub、CI、Skill 验证；剩余见 §8 |
+| 8 1.0.1 共存修复 | 完成（复测通过） | 自定义 WiX 模板已构建；1.0.1 A/B 复测：先 NSIS 后 MSI 的 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 不动 MSI 主程序（`TESTING.md` §5.10） |
+
+### 安装生命周期验收（2026-12-04，进行中）
+
+清单与步骤：`docs/ACCEPTANCE_INSTALL.md`；实测记录：`TESTING.md` §5.2–§5.10。
+
+| 项 | 状态 | 结果摘要 |
+| --- | --- | --- |
+| NSIS 交互卸载 | 完成 | 目录/ARP/快捷方式清理；缓存保留 6,044 文件 / 26.4 MB；`open` → `APP_NOT_FOUND`、退出码 2（§5.2） |
+| NSIS 全新安装 | 完成 | per-user；ARP 一条；开始菜单 + 桌面快捷方式；`open` 冷启动与单实例通过（§5.3） |
+| 同版本维护安装 | 完成 | 运行中提示 "Image Viewer is running!"；取消即中止；关闭应用后完成（§5.4） |
+| 静默安装 / 卸载 | 完成 | `/S` 退出码 0；卸载后目录与 ARP 清理；运行中静默安装会直接结束应用（§5.5） |
+| MSI 安装 | 完成 | 干净键后 per-machine 至 `C:\Program Files\Image Viewer`；`ALLUSERS=1`；`open` 走 `PROGRAMFILES` 分支；标准用户只读 ACL（§5.6） |
+| MSI 卸载 | 完成 | 退出码 0；目录、HKLM/HKCU ARP、HKCU 父子键、快捷方式清理；缓存保留 6,065 文件 / 27.5 MB；`open` → `APP_NOT_FOUND`、退出码 2（§5.6） |
+| MSI 修复 | 完成 | 重装后 `/fvomus` 退出码 0；目录/ARP 不变；主程序未重写（`o` 模式同版本不重装）；改名后重跑可补回主程序；`open` 正常（§5.6） |
+| MSI 升级 | 完成 | 1.0.1 覆盖安装：退出码 0；ARP 一条、版本 1.0.1；新 ProductCode `{28BFC220-80A5-43E2-8513-869C7817D6B4}`，旧条目消失；无两份并存；`open` 正常；卸载 1.0.1 后清理干净（§5.6） |
+| NSIS 与 MSI 共存 | 1.0.1 A/B 复测通过 | 修复前 1.0.0 两轮：A 轮 MSI 被继承进用户目录、卸载 NSIS 删主程序（§5.8）；B 轮真并存（§5.9）。修复版 1.0.1：先 NSIS 后 MSI 时 `INSTALLDIR=C:\Program Files\Image Viewer\`，卸载 NSIS 后主程序哈希不变、`open` 走 `PROGRAMFILES`；先 MSI 后 NSIS 交叉卸载无连带删除；清场干净（§5.10）。B 轮可选"残键下维护安装"因 UAC 取消未执行 |
+| SmartScreen / UAC / 向导页观察 | 未记录 | 执行人未观察；不算通过 |
+| `/D` 自定义目录 | 未测 | 建议跳过并写明原因 |
+
+**关键发现：** NSIS 安装时会把 `$INSTDIR` 写进 `HKCU\Software\Micro Tools Lab\Image Viewer` 的**默认值**（卸载时只有勾选"删除应用数据"才清）；MSI 的 WiX 模板按序搜索 NSIS 默认值与 MSI 的 `InstallDir`，最后命中者生效。先 NSIS 后 MSI 会导致"机器级登记 + 用户目录文件"，卸载 NSIS 还会删掉共用的主程序。详见 §9 第 15 条与 `TESTING.md` §5.6、§5.8。已按 SPEC §2.1 用自定义模板切断这条继承，1.0.1 A/B 复测确认修复生效（`TESTING.md` §5.10）。
+
+**下一步（接手即做）：** 1）在宿主机提交这批改动与 `SHA256SUMS.txt`，登记新 CI 运行（`TESTING.md` §9.1）；2）做 SmartScreen / UAC / 向导页观察（清单 §12 L2，记录项，不要求关防护、不判通过）；3）应用运行中卸载（清单 §7 F5）；`/D` 建议跳过并写原因。发布校验脚本已于 2026-12-04 在 1.0.1 产物上复跑通过（§5.7、§5.10）。
 
 ### 最近改动（按时间）
 
 1. `resolve_desktop_exe` 按实际安装结果修正：每个候选目录依次找 `image-viewer-desktop.exe` 与 `Image Viewer.exe`；顺序 CLI 同级 → `%LOCALAPPDATA%\Image Viewer` → `%LOCALAPPDATA%\Programs\Image Viewer` → `%PROGRAMFILES%` / `%PROGRAMFILES(X86)%`。原因：NSIS 实际安装为 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。
 2. `info` / `open` 路径绝对化：`run_info` / `run_open` 先 `std::path::absolute`，错误项 `path` 也绝对；新增 3 个 CLI 用例。宿主机 `cargo test` 93/93。
-3. 交付卫生：`LICENSE`（MIT）、`tool.json`（1.0.0 / released，`repo` 已填）、`scripts/check-versions.mjs`、`.github/workflows/ci.yml`。
+3. 交付卫生：`LICENSE`（MIT）、`tool.json`（当时 1.0.0 / released，后随 1.0.1 升版，`repo` 已填）、`scripts/check-versions.mjs`、`.github/workflows/ci.yml`。
 4. Skill 验证：新增 `scripts/verify-skill.ps1`（六命令契约自检）；2026-12-04 宿主机 `ALL PASS (78/78)`；同日 Codex 真实调用通过。
+5. 安装生命周期验收：NSIS 卸载 / 重装 / 维护 / 静默、MSI 安装 / 卸载 / 修复 / 升级（1.0.1 覆盖）、共存 A/B 两轮全部实测，记录在 `TESTING.md` §5.2–§5.9；发现 NSIS 卸载残留注册表键会污染 MSI 的 `INSTALLDIR`（§9 第 15 条），共存 A 轮确认两包共用目录、卸载 NSIS 会删掉 MSI 主程序，B 轮确认干净环境下真并存且该继承只影响全新安装。
+6. 签名决策与发布校验：2026-12-04 决定暂缓签名（成本，§8.1）；新增 `scripts/release-hashes.ps1` 生成 `SHA256SUMS.txt`。首次运行失败：PS 5.1 的 `Join-Path` 对盘符开头的 `-Output` 只做字符串拼接，`Set-Content` 把它当备用数据流，文件未写出；改为先判 `IsPathRooted` 后复跑通过，退出码 0、3 条哈希（`TESTING.md` §5.7）。
+7. 共存 A、B 两轮：2026-12-04 实测。A 轮（先 NSIS 后 MSI）：MSI 继承 NSIS 的 `InstallDir` 装进同一用户目录；卸载 NSIS 会删除共用的主程序，HKLM 登记与 `InstallLocation` 残留，`open` → `APP_NOT_FOUND`；`/fvomus` 可在该目录补回（`TESTING.md` §5.8）。B 轮（先 MSI 后 NSIS）：两份真并存，ARP / 快捷方式两套，`open` 先命中用户目录、卸载 NSIS 后走 Program Files，双向交叉卸载无连带删除；残键只影响全新安装（§5.9）。清单 §9 已拆成 A/B 两轮。
+8. 共存修复（2026-12-04，仅改配置）：核对 Tauri CLI 2.13.0 的 NSIS/WiX 模板，确认 NSIS 写默认值、WiX 按序继承。新增 `apps/desktop/src-tauri/wix/main.wxs`（复制 2.13.0 模板，删除 NSIS 默认值那一条 `RegistrySearch`，保留 MSI 自身 `InstallDir` 搜索），`tauri.conf.json` 增加 `bundle.windows.wix.template`；SPEC 新增 §2.1 契约。随后在 1.0.1 上构建并复跑 A/B（见第 10 条）。
+9. 版本升 1.0.1：根 `Cargo.toml`、`apps/desktop/package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 四处同时改为 1.0.1，沙箱内 `node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.0.1.`；同时改了 `package-lock.json` 两处 version、`App.tsx` 的版本占位、`release-hashes.ps1` 注释示例。为了让升版不再挂测试与自检：`crates/cli/tests/cli.rs` 的版本断言改为 `env!("CARGO_PKG_VERSION")`，`scripts/verify-skill.ps1` 的期望版本改从 `tauri.conf.json` 读取（不再依赖 `tool.json`）。`tool.json` 先留 1.0.0 / released，复测通过后已改为 1.0.1 / released；两个 `Cargo.lock` 随构建回写为 1.0.1。
+10. **1.0.1 构建与 A/B 复测（2026-12-04，宿主机）：** `npm run tauri build` 首次成功，NSIS 2,552,728 B / MSI 3,776,512 B；CLI `cargo build --release` 2,354,688 B。`cargo test` 93/93、`npm run test` 44/44、parity 3/3、`verify-skill.ps1` 78/78、`check-versions` 四处一致；`release-hashes.ps1` 生成四条哈希的 `SHA256SUMS.txt`。A 轮：先 NSIS 后 MSI，`INSTALLDIR=C:\Program Files\Image Viewer\`、新 ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、ARP 2 条，卸载 NSIS 退出码 0、`%LOCALAPPDATA%\Image Viewer` 消失、主程序哈希 `D10CED4E…` 前后一致、`open` 改走 Program Files。B 轮：先 MSI 后 NSIS 真并存，交叉卸载无连带删除。清场后目录/ARP/键/进程全空，缓存 6,065 文件 / 28,795,606 B，`open` → `APP_NOT_FOUND` 退出码 2。B 轮可选维护安装在 UAC 取消后未执行。详见 `TESTING.md` §5.10。
 
 ---
 
@@ -63,12 +107,12 @@ V1.0 已可用并在本机安装；`open` 冷启动与单实例转发已回归�
 - `rustc 1.100.1` / `cargo 1.100.1`，host `x86_64-pc-windows-msvc`；VS 2022 Build Tools 位于 `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`。
 - `node v24.15.0` / `npm 11.12.1`；WebView2 随 Win11；Ryzen 9 8945HX / 32 逻辑处理器。
 - cargo 镜像使用 `rsproxy-sparse`；首次拉 Tauri 依赖偶发超时，重试可恢复。
-- 已解析版本：`tauri 2.13.0`、`tauri-plugin-dialog 2.9.0`、`tauri-plugin-single-instance 2.5.5`、`tauri-build 2.8.0`、`image 0.25.10`；前端 Vite 5.4.21 / TS 5.9.3 / Vitest 2.1.9 / React 18.3.1 / `@tauri-apps/api` 2.13.0。
+- 已解析版本：`tauri 2.13.0`、`tauri-plugin-dialog 2.9.0`、`tauri-plugin-single-instance 2.5.5`、`tauri-build 2.8.0`、`image 0.25.10`；前端 Vite 5.4.21 / TS 5.9.3 / Vitest 2.1.9 / React 18.3.1 / `@tauri-apps/api` 2.13.0；`@tauri-apps/cli` 2.13.0（`wix/main.wxs` 按此版本的模板复制，升级 CLI 时需重新 diff）。
 - **已安装的 Skill 与 CLI（用于真实 Agent 调用）：**
   - Skill：`C:\Users\xheih\.codex\skills\image-viewer`
   - CLI：`C:\Users\xheih\.cargo\bin\image-viewer.exe`（在 PATH 上，命令名 `image-viewer`）
 
-**Claude 侧能力：** Linux shell 可用，但**没有 cargo / PowerShell**；`apps\desktop\node_modules` 是 win32 原生包，`vite` / `vitest` 跑不了；可以跑 `node node_modules/typescript/bin/tsc --noEmit`。`cargo`、`npm run build/test`、安装包运行、PowerShell 脚本必须由用户在宿主机执行。不要声称跑过没跑过的命令。
+**Claude 侧能力：** Linux shell 可用，有 `node`（可跑 `scripts/check-versions.mjs` 与 `node node_modules/typescript/bin/tsc --noEmit`）；**没有 cargo / PowerShell**；`apps\desktop\node_modules` 是 win32 原生包，`vite` / `vitest` / `tauri` 跑不了；安装包不能运行。`cargo`、`npm run build/test`、`tauri build`、安装包、PowerShell 脚本必须由用户在宿主机执行。不要声称跑过没跑过的命令。
 
 ---
 
@@ -76,7 +120,7 @@ V1.0 已可用并在本机安装；`open` 冷启动与单实例转发已回归�
 
 ```text
 image-viewer/
-├── Cargo.toml                  workspace 1.0.0; exclude = ["apps/desktop/src-tauri"]
+├── Cargo.toml                  workspace 1.0.1; exclude = ["apps/desktop/src-tauri"]
 ├── crates/
 │   ├── image-core/             26 tests（time 4 + header 18 + info 4）
 │   ├── image-scanner/          13 tests（含 Windows junction）
@@ -85,10 +129,12 @@ image-viewer/
 │   └── cli/                    36 black-box tests
 ├── apps/desktop/               Tauri 2 + React/TS + Vite；src/lib 4 个 *.test.ts（44 用例）
 │   └── src-tauri/              独立 workspace；lib.rs 末 parity_tests（3 个）
+│       └── wix/main.wxs        自定义 WiX 模板：不继承 NSIS 目录（SPEC §2.1）
 ├── scripts/
 │   ├── make-smoke-fixtures.ps1 冒烟夹具
 │   ├── bench-phase6.ps1        性能实测
 │   ├── check-versions.mjs      四处版本一致性校验
+│   ├── release-hashes.ps1      生成 SHA256SUMS.txt（发布校验，替代签名）
 │   └── verify-skill.ps1        Skill 契约自检（78 项）
 ├── .github/workflows/ci.yml    CI：cargo test / 依赖树 / 前端 / 版本
 ├── LICENSE                     MIT
@@ -108,6 +154,7 @@ cargo build --release
 cargo tree -p image-viewer-cli | Select-String tauri
 node scripts\check-versions.mjs
 powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
+powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1
 ```
 
 ```powershell
@@ -130,29 +177,42 @@ cargo test --lib
 
 | 套件 | 结果 | 备注 |
 | --- | --- | --- |
-| `cargo test` | 93 通过 | 2026-12-04 宿主机；含 3 个路径用例 |
-| Vitest | 44 通过 | 2026-12-03 宿主机记录；未在沙箱重跑 |
-| parity `cargo test --lib` | 3 通过 | 2026-12-03 记录；桌面代码未改 |
+| `cargo test` | 93 通过 | 2026-12-04 1.0.1 构建后宿主机；含 3 个路径用例 |
+| Vitest | 44 通过 | 2026-12-04 1.0.1 构建后 |
+| parity `cargo test --lib` | 3 通过 | 2026-12-04 1.0.1 构建后 |
 | `npm run build` | 通过 | `tsc --noEmit && vite build` |
 | 手工冒烟 | 9/9 | 目测，非 E2E |
-| 打包 | NSIS + MSI | 2026-12-03，release 约 1m22s |
-| NSIS 安装 / 启动 | 通过 | per-user |
-| `open` 冷启动 / 单实例转发 | 通过 | 0→1；再次调用进程数保持 1，窗口置前并切图 |
-| 版本 | 1.0.0 | CLI 与安装版 `ProductVersion` 一致 |
+| 打包 | NSIS + MSI | 2026-12-04 1.0.1（2,552,728 / 3,776,512 B） |
+| NSIS 安装 / 启动 | 通过 | per-user；2026-12-04 1.0.1 安装于 A/B 复测；更早的 1.0.0 复核见 `TESTING.md` §5.3 |
+| `open` 冷启动 / 单实例转发 | 通过 | 0→1；再次调用进程数保持 1，窗口置前并切图；1.0.1 A/B 中优先级正确 |
+| NSIS 卸载（交互） | 通过 | 2026-12-04：目录 / ARP / 快捷方式清理；缓存保留；`open` → `APP_NOT_FOUND`、退出码 2（`TESTING.md` §5.2） |
+| 同版本维护安装 | 已测 | 运行中会提示并拒绝继续；关闭应用后完成，ARP 一条、无重复、`open` 正常（`TESTING.md` §5.4） |
+| NSIS 静默安装 / 卸载 | 通过 | 退出码均 0；静默卸载后目录删除、HKCU/HKLM 均无条目；运行中静默安装会直接结束应用（`TESTING.md` §5.5） |
+| MSI 安装（per-machine） | 通过 | 删除 NSIS 残留键后装到 `C:\Program Files\Image Viewer`；`ALLUSERS=1`；HKLM 一条；`open` 走 PROGRAMFILES 分支；用户只读 ACL（`TESTING.md` §5.6） |
+| MSI 卸载 | 通过 | 2026-12-04：退出码 0；目录、ARP、HKCU 父子键、快捷方式清理；缓存保留；`open` → `APP_NOT_FOUND`、退出码 2、进程数 0（§5.6） |
+| MSI 修复 | 通过 | 2026-12-04：重装后 `/fvomus` 退出码 0；目录 / ARP 不变；主程序 mtime 未变；改名后重跑可补回主程序（§5.6 补回实验） |
+| MSI 升级（1.0.0→1.0.1） | 通过 | 2026-12-04：1.0.1 覆盖安装退出码 0；ARP 一条 1.0.1；旧 ProductCode 消失；无并存（§5.6） |
+| 发布校验脚本 | 通过 | 2026-12-04 在 1.0.1 上复跑，退出码 0、四条哈希，`SHA256SUMS.txt` 与产物一致；修 `Join-Path` 绝对路径 bug 的记录见 `TESTING.md` §5.7 |
+| NSIS+MSI 共存 A 轮（修复前 1.0.0） | 已记录（风险） | MSI 继承 `InstallDir` 与 NSIS 同目录；卸载 NSIS 删掉共用主程序，HKLM 登记残留，`open` → `APP_NOT_FOUND`（`TESTING.md` §5.8） |
+| NSIS+MSI 共存 B 轮（修复前 1.0.0） | 已记录 | 先 MSI 后 NSIS 两份真并存；ARP / 快捷方式两套；交叉卸载无连带删除（`TESTING.md` §5.9） |
+| 共存修复复测（1.0.1 A/B） | **通过** | A 轮：先 NSIS 后 MSI，`INSTALLDIR=C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希 `D10CED4E…` 不变、`open` 走 PROGRAMFILES；B 轮：交叉卸载无连带删除；清场干净（`TESTING.md` §5.10） |
+| 版本 | 1.0.1（代码与产物） | 四处声明 + 两个 `Cargo.lock` + `tool.json` 一致；`check-versions` 通过 |
 | Skill 契约自检 | 78/78 | 2026-12-04 宿主机，`scripts/verify-skill.ps1` |
 | Skill 真实调用 | 通过 | Codex，2026-12-04；145 张 → 表内 144，原目录 149 文件未变（`TESTING.md` §9.2） |
-| CI（GitHub Actions） | 通过 | run #1–#4、#6，见 `TESTING.md` §9.1 |
+| CI（GitHub Actions） | 通过（历史） | run #1–#4、#6，见 `TESTING.md` §9.1；本批提交后的新运行待登记 |
 
-打包产物（2026-12-03 构建；路径绝对化修复后**未重新打包桌面包**，CLI 已在 2026-12-04 重建）：
+打包产物（2026-12-04 1.0.1 构建，哈希见 `SHA256SUMS.txt` 与 `TESTING.md` §2.1；1.0.0 旧包仍在 bundle 目录，仅作历史）：
 
 ```text
-apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe   2,555,562 B
-apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.0_x64_en-US.msi    3,776,512 B
+apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe   2,552,728 B
+apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi    3,776,512 B
 apps\desktop\src-tauri\target\release\image-viewer-desktop.exe                       11,162,112 B
-target\release\image-viewer.exe                                                      （12-03 为 2,353,664 B，12-04 重建后哈希变化）
+target\release\image-viewer.exe                                                      2,354,688 B
 ```
 
-安装位置：`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。SHA-256 见 `TESTING.md` §2.1（CLI 哈希为 12-03 记录，已被 12-04 重建取代）。
+当前（2026-12-04 1.0.1 A/B 复测清场后）机器干净：三处目录均不存在，ARP 0 条，`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在，快捷方式 0，进程 0；缓存保留 6,065 文件 / 28,795,606 B。正常安装后的路径：NSIS 为 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`，MSI 为 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。
+
+**注意：** 1.0.1 的 ProductCode 为 `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`（升级测试时的 1.0.1 MSI 是旧模板产物，ProductCode `{28BFC220-…}`，不能与本次修复版混用）。SHA-256 见 `TESTING.md` §2.1。
 
 性能（release，3 次取最小）：
 
@@ -223,6 +283,7 @@ contact-sheet 100           284.0 ms
 | `TESTING.md` | 测试环境、用例、实测、手工清单、CI 记录、Skill 真实调用（§9.2） |
 | `REPORT_V1.0.md` | 交付报告：交付物、依赖、测试、性能、安装包、四分法 |
 | `docs/SPEC_V1.1.md` | 产品规格与任务书（契约冲突时先改 SPEC 再改代码） |
+| `docs/ACCEPTANCE_INSTALL.md` | 安装生命周期验收清单（执行中；步骤、判定口径、汇总表；实测见 `TESTING.md` §5.2–§5.10） |
 
 测试夹具：
 
@@ -234,17 +295,19 @@ contact-sheet 100           284.0 ms
 
 ## 8. 剩余工作（按建议优先级）
 
-### 8.1 代码签名（需要证书）
+### 8.1 代码签名（暂缓，成本决定；2026-12-04）
 
-- 安装包未签名；Windows SmartScreen 可能提示。
-- 有证书后改 `tauri.conf.json` 的 Windows 签名配置并重打包；签名结果必须在宿主机验证，不能只看配置。
+- **决定：V1.0 不购买证书，安装包保持未签名。** Windows SmartScreen 可能对首次下载提示"未知发布者"；EV 证书自 2024 年起也不再自动跳过 SmartScreen，付费不等于无提示。
+- **替代方案：** 每次发布用 `scripts\release-hashes.ps1` 生成 `SHA256SUMS.txt`（SHA-256 清单）；README 写明未签名与校验方法。
+- **若日后要签名：** 最便宜的可行路径是国内云签 OV（约 800 元/年量级，需主体资质；价格以购买时为准）；Azure Artifact Signing（$9.99/月）要求美/加/欧/英组织或美/加个人，本机主体不适用。有证书后改 `tauri.conf.json` 的 Windows 签名配置并重打包；签名结果必须在宿主机验证，不能只看配置。
 - 没有证书时不要动 CI 的签名步骤，避免写出未验证的发布流程。
 
-### 8.2 安装生命周期（无需证书，现有安装包可测）
+### 8.2 安装生命周期（1.0.1 复测通过）
 
-- 升级安装（旧版覆盖）、卸载、MSI 安装。
-- 开始菜单快捷方式、安装目录 ACL、SmartScreen 实际提示。
-- 建议先写验收清单再操作，结果按实际记录，不把"预期"写成"通过"。
+- **已完成：** NSIS 卸载、全新安装、同版本维护安装、静默安装/卸载、MSI 安装 / 卸载 / 修复 / 升级、修复前 1.0.0 的共存 A、B 两轮（`TESTING.md` §5.2–§5.9）；1.0.1 修复版已重建并复跑 A/B 通过（§5.10）。
+- **接着做：** 提交与登记 CI；再做 SmartScreen / UAC / 向导页观察、应用运行中卸载（清单 §7 F5）；`/D` 建议跳过并写原因。B 轮可选的"残键下维护安装"因 UAC 取消未执行。
+- **顺序没有定论时：** 先按清单 §0.2；机器当前状态以 `TESTING.md` §5.6 和 `Test-Path` 为准，不要假设上一轮停在哪。
+- 结果逐条填"实际"，不把"预期"写成"通过"；完成后按清单 §14 回写 `TESTING.md`、本文档与 §9 已知缺口。
 
 ### 8.3 其他未测试项
 
@@ -271,10 +334,13 @@ contact-sheet 100           284.0 ms
 8. **路径冲突检查不解析链接、不统一大小写/短名**；相关差异未在打包环境验证。
 9. **预览用全量字节 data URL**，大图 IPC 偏重；未改 asset 协议。
 10. **打包版内存只有单次目测**（155 → 201 MB / 7 进程），无 heap snapshot；dev 的 700 MB 峰值未定位。
-11. **安装包未签名；MSI 未安装；升级/卸载未测。**
+11. **安装包未签名（暂缓，§8.1）；共存问题在 1.0.1 上已修复并复测。** NSIS 卸载、重装、维护安装、静默安装/卸载已测（`TESTING.md` §5.2–§5.5）；MSI 安装、卸载、修复、升级已测（§5.6，另见第 15 条）；修复前 1.0.0 的共存 A 轮（§5.8）曾记录共用目录与连带删除，B 轮（§5.9）记录干净环境下的真并存；1.0.1 复测（§5.10）中 A/B 均通过。卸载时应用在运行仍未测；升级 1.0.0 → 1.0.1 覆盖通过。
 12. **`csp = null`**：当前不加载远程内容，但没有额外纵深防御，未做安全评估。
 13. **`tauri-plugin-fs` 出现在构建日志**，是 dialog 的传递依赖；未 `init()`，capabilities 无 `fs:*` 权限。
-14. **桌面安装包仍是 2026-12-03 构建**，不包含 12-04 的 CLI 路径修复（CLI 已单独重建）；重新验证 `open` 前先决定是否重打包。
+14. **当前产物为 1.0.1（2026-12-04 重建）。** `tauri.conf.json` 没有 `resources` / `externalBin`，安装包只含桌面主程序，CLI 是独立分发。桌面 exe、CLI exe 与两个安装包的哈希已按 1.0.1 构建重记，见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`。2026-12-03 的 1.0.0 包仍留在 bundle 目录，只作历史记录。
+15. **NSIS 卸载残留 `HKCU\Software\Micro Tools Lab\Image Viewer`，MSI 会继承其 `InstallDir`。** 2026-12-04 实测（`TESTING.md` §5.6）：静默卸载后该键仍在；随后 MSI 在 `ALLUSERS=1` 下仍把 `INSTALLDIR` 设为残留的用户目录，导致机器级登记 + 用户目录文件；删除该键后 MSI 正常装到 `C:\Program Files\Image Viewer`。修复方向：NSIS 卸载清理该键，或 MSI 不再采用外部 `InstallDir`（改行为前先改 SPEC）。2026-12-04 干净键重装 MSI 后再卸载，该键与父键均不存在（§5.6），即 MSI 卸载会清掉自己写入的值；NSIS 侧的残留问题不变。共存 A 轮（§5.8）把这条扩展到运行期：NSIS 安装期间写入的键已足以让 MSI 装进用户目录，两包共用一份主程序；卸载 NSIS 时其卸载器删除共用主程序，MSI 的 HKLM 登记与 `InstallLocation` 仍指向空目录，`open` 返回 `APP_NOT_FOUND`，`/fvomus` 可在该用户目录补回。共存 B 轮（§5.9）补充边界：该继承只发生在 MSI **尚未安装**时；对已装的 MSI 做维护安装不会被迁走；NSIS 卸载后键是否残留取决于键中剩余值（B 收尾时键被整个删除）。修复（2026-12-04）：自定义 WiX 模板删除 NSIS 默认值搜索，保留 MSI 自身 `InstallDir` 搜索；已在 1.0.1 上构建并复测通过——先 NSIS 后 MSI 时 MSI 仍装到 Program Files，卸载 NSIS 不改 MSI 主程序（`TESTING.md` §5.10）。NSIS 卸载后该键本轮未单独复查。
+16. **静默安装会直接结束运行中的实例。** 2026-12-04 实测（`TESTING.md` §5.5）：应用运行时执行 `setup.exe /S`，退出码 0，进程被结束且无提示；交互安装则弹 "Image Viewer is running!" 等待确认。发布说明或脚本使用时应写明。
+17. **卸载保留缓存。** NSIS 卸载后 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs` 保留 6,044 文件 / 26.4 MB；MSI 卸载后为 6,065 文件 / 27.5 MB（§5.6，差额推测来自安装后两次 `open`，未逐文件核对）。两种安装包都不清缓存；是否应清没有契约规定，README / SECURITY 未写明清理方式（目前只有桌面 `clear_cache` 或手工删除）。
 
 ---
 
@@ -287,6 +353,7 @@ cargo build --release
 cargo tree -p image-viewer-cli | Select-String tauri
 node scripts\check-versions.mjs
 powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
+powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1
 
 powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 powershell -ExecutionPolicy Bypass -File scripts\bench-phase6.ps1 -Force
@@ -330,14 +397,14 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 
 ## 12. 新会话开场
 
-1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）；需要细节时读五份文档与 `REPORT_V1.0.md`。
-2. 先跑 `git status`：HEAD 应为 `27dcc2d` 或其后的交接提交；工作区应干净。若只有 HANDOFF / TESTING / README / REPORT 四个文档未提交，确认后提交并推送。
-3. 基线：`cargo test` 93（2026-12-04 宿主机）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；Vitest 与 parity 是 2026-12-03 记录，需要时重跑。CI run #1–#4、#6 全绿；Skill 契约自检 78/78，真实 Codex 调用通过（`TESTING.md` §9.2）。
-4. 当前状态：Phase 0–6 完成；Phase 7 交付完成（打包、NSIS 安装、`open` 回归、文档/报告、路径修复、LICENSE、`tool.json`、版本脚本、git、GitHub、CI、Skill 验证）。剩余见 §8。
-5. 下一步优先级：代码签名（需要证书）> 安装生命周期（升级/卸载/MSI/ACL）> 其他未测项。不要重复已完成项。
+1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）与 `docs/ACCEPTANCE_INSTALL.md`；安装验收的实测细节在 `TESTING.md` §5.2–§5.10。
+2. 先跑 `git status`：HEAD 应为 `5bae8c6`；工作区有大量未提交改动，包括本次 1.0.1 构建/复测结果与未跟踪的 `SHA256SUMS.txt`（文档、`scripts/release-hashes.ps1`、`apps/desktop/src-tauri/wix/main.wxs`，以及四处版本、`tauri.conf.json`、`cli.rs`、`verify-skill.ps1`、`App.tsx` 等）。确认后由用户提交；这批改动含代码与脚本，提交后触发的 CI 运行需要登记（见 `TESTING.md` §9.1）。
+3. 基线（均为 1.0.1 构建后）：`cargo test` 93、`npm run test` 44、`cd src-tauri && cargo test --lib` 3、`verify-skill.ps1` 78/78（2026-12-04 宿主机）；CI run #1–#4、#6 为历史全绿，本批提交后的运行待登记；Skill 真实 Codex 调用通过（`TESTING.md` §9.2）。
+4. 机器状态（截至 2026-12-04 1.0.1 A/B 复测清场）：**干净。** 三处目录均不存在，ARP 0 条，`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在，快捷方式 0，进程 0；缓存保留 6,065 文件 / 28,795,606 B。仍先 `Test-Path` 三处目录与键确认。产物：NSIS / MSI / 桌面 exe / CLI 均为 1.0.1，哈希见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`；1.0.0 旧包仍在 bundle 目录但仅作历史。
+5. 下一步优先级：提交并登记 CI > SmartScreen / UAC 观察 > 应用运行中卸载 > `/D`（建议跳过并写原因）。B 轮可选的"残键下维护安装"因 UAC 取消未执行；共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。代码签名已决定暂缓（成本，§8.1）。
 6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
 7. 用户负责在 Windows 上跑 cargo / npm / 安装包 / PowerShell；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
 8. 沙箱跑 `git status` 会在 `.git/index.lock` 留锁且 `rm` 被拒；先 `allow_cowork_file_delete`，再删锁，否则宿主机 git 会被锁住。
 9. Windows PowerShell 5.1 把原生命令的 stderr 当 error record；脚本若有 `$ErrorActionPreference = "Stop"`，调用原生 exe 前要临时切 `Continue`，否则 `scan --verbose` 这类写 stderr 的命令会抛 `NativeCommandError`（`verify-skill.ps1` 已这样处理）。
-10. 没有 PowerShell 时可用 tree-sitter-powershell（Python）做语法解析；`System.Drawing` 不能解 WebP，缩略图尺寸要用 CLI `info` 验证。
+10. 当前沙箱没有 pwsh，也没有 tree-sitter-powershell（2026-12-04 实测），PowerShell 脚本只能由宿主机运行，不要声称在沙箱做过语法解析；`System.Drawing` 不能解 WebP，缩略图尺寸要用 CLI `info` 验证。
 11. 实现中发现契约问题，先改任务书再改代码；不要重写任务书，不要先做 UI 装饰。

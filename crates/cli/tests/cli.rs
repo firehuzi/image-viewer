@@ -292,7 +292,8 @@ fn version_exits_zero_and_matches_workspace_version() {
     assert_eq!(exit_code(&output), 0);
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("image-viewer"));
-    assert!(text.contains("1.0.0"));
+    // Stay version-agnostic: the workspace version is the single source of truth.
+    assert!(text.contains(env!("CARGO_PKG_VERSION")));
 }
 
 #[test]

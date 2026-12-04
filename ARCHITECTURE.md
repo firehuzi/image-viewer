@@ -21,7 +21,7 @@ image-viewer/
 ├── skills/image-viewer/       Agent Skill（薄封装，只调 CLI）
 ├── scripts/                   冒烟夹具、性能实测、版本一致性脚本
 ├── docs/                      SPEC
-└── tool.json                  产品线目录元数据（1.0.0 / released）
+└── tool.json                  产品线目录元数据（1.0.1 / released）
 ```
 
 两个入口共享同一套核心：CLI 直接调用四个核心 crate；桌面通过 Tauri command 调用其中三个。桌面端不存在第二套扫描、元数据或缩略图实现。
@@ -209,13 +209,13 @@ CLI open <file>
 
 ## 6. 版本单一来源
 
-workspace `Cargo.toml` 的 `1.0.0` 同时写入：
+workspace `Cargo.toml` 的 `workspace.package.version`（当前 `1.0.1`）同时写入：
 
 - `apps/desktop/package.json` 的 `version`
 - `apps/desktop/src-tauri/tauri.conf.json` 的 `version`
 - `src-tauri/Cargo.toml` 的 `version`
 
-CLI 的 `--version` 由 `clap` 从 crate 版本生成；桌面 `app_version` 返回 `env!("CARGO_PKG_VERSION")`，前端启动后显示在工具栏。CLI 测试断言 `--version` 包含 `image-viewer` 与 `1.0.0`。四处声明的一致性由 `scripts/check-versions.mjs` 校验（`node scripts/check-versions.mjs`，CI 的 `versions` 任务调用）。
+CLI 的 `--version` 由 `clap` 从 crate 版本生成；桌面 `app_version` 返回 `env!("CARGO_PKG_VERSION")`，前端启动后显示在工具栏。CLI 测试断言 `--version` 包含 `image-viewer` 与 `env!("CARGO_PKG_VERSION")`（不再硬编码版本号，升版不会漏改测试）。四处声明的一致性由 `scripts/check-versions.mjs` 校验（`node scripts/check-versions.mjs`，CI 的 `versions` 任务调用）。
 
 ---
 

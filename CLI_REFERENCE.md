@@ -12,7 +12,7 @@
 | --- | --- |
 | `--quiet` | 压制诊断。与 `--verbose` 同时给出时 `--quiet` 优先 |
 | `--verbose` | 把诊断（含每文件进度）写到 stderr；stdout 仍是纯 JSON |
-| `--version` | 打印 `image-viewer 1.0.0` 文本，退出码 0 |
+| `--version` | 打印 `image-viewer <version>` 文本（当前 1.0.1），退出码 0 |
 | `--help` | 打印帮助文本，退出码 0 |
 
 全局选项可以放在子命令前或后，两种写法等价：

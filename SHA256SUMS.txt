@@ -1,0 +1,4 @@
+11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd  apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe
+07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa  apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi
+c169ea173accabb33232e1df3d6805d12c730071d6d0f01170b04f5ecfc8b6af  apps\desktop\src-tauri\target\release\image-viewer-desktop.exe
+3b4a78008fb999d71270e56e4100ad72c2d97e054bc95108e5dbc77a8735b30f  target\release\image-viewer.exe

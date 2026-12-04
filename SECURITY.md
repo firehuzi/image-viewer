@@ -123,7 +123,7 @@ browse / image_info / thumbnail / preview / clear_cache / app_version / take_pen
 - 前端只加载打包进应用的本地资源与 `data:` URL，不加载远程内容。
 - 预览把原始文件字节 base64 成 data URL 交给 WebView；这是只读传输，但在大文件下 IPC 偏重。
 - `tauri.conf.json` 中 `csp` 当前为 `null`（未设置内容安全策略）。由于应用不加载远程内容，现状风险有限；但这也意味着没有额外的纵深防御。这是已知配置，不是已验证的加固项。
-- NSIS 包已在本机安装并启动，`open` 定位与单实例已回归；MSI 未安装，升级/卸载未验证。**代码签名未配置**，Windows SmartScreen 可能对未签名安装包提示风险。
+- NSIS 与 MSI 包均已在本机完成安装、卸载、修复与 `open` 回归；MSI 1.0.1 覆盖升级已验证。1.0.0 时期两种包共存有顺序风险：先 NSIS 后 MSI 时 MSI 继承其写入的 `InstallDir`，两包共用当前用户目录，卸载 NSIS 会删除共用的主程序（`TESTING.md` §5.8）。**1.0.1 已改用不读取 NSIS 目录的自定义 WiX 模板并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改 MSI 主程序哈希；先 MSI 后 NSIS 交叉卸载无连带删除（§5.10）。** 多用户账号未验证。**代码签名暂缓**（2026-12-04 成本决定），Windows SmartScreen 可能对未签名安装包提示风险；发布以 `SHA256SUMS.txt` 提供完整性校验。
 
 ---
 
@@ -158,7 +158,7 @@ browse / image_info / thumbnail / preview / clear_cache / app_version / take_pen
 
 ## 11. 未验证与残余风险
 
-- NSIS 包已安装并启动，`open` 回归通过；MSI 安装、升级、卸载与安装目录文件权限均未实测；代码签名未配置。
+- NSIS 与 MSI 的安装、卸载、`open` 回归已实测；MSI 修复 `/fvomus` 走通（可补回缺失文件）；MSI 安装目录对标准用户只读已实测；MSI 修复与 1.0.1 升级已实测；修复前 1.0.0 的共存 A/B 两轮已实测（先 NSIS 后 MSI 的风险见 `TESTING.md` §5.8，先 MSI 后 NSIS 可并存见 §5.9）；1.0.1 修复版 A/B 复测通过（§5.10）；多用户账号未验证；代码签名暂缓（成本决定），发布附 SHA-256 清单。
 - `std::path::absolute` 与 `canonicalize` 的差异（大小写、短名、verbatim 前缀）未在打包环境验证；输出冲突检查依赖这一路径比较。
 - 解码超时不能终止后台线程；极端文件仍可能长时间占用资源。
 - 头部检查与后续解码/读取之间存在 TOCTOU 窗口：本地并发修改文件可能让已检查的大小/头部与实际读取的内容不一致。这不是针对本地攻击者的防护目标。

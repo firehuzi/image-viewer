@@ -4,7 +4,9 @@
 
 本文的基线数字来自 2026-12-03 在 Windows 宿主机上的实测记录。整理这份文档时，Claude 侧没有可用的 `cargo`；`node_modules` 里的原生包是 win32 版本（`@esbuild/win32-x64`），Linux 沙箱无法加载，`vite` / `vitest` 跑不起来。因此 Rust 与前端测试的"通过"是宿主机记录，不是本次文档整理时重跑的结果。作为补充，本次在 Linux 沙箱里跑了 `node node_modules/typescript/bin/tsc --noEmit`，退出码 0（Node 22.23.5）；这只验证类型检查，不等于 Vitest 通过。
 
-2026-12-04 补记：`info` / `open` 路径绝对化的改动由用户在 Windows 宿主机重跑 `cargo test`，93 个全部通过（含新增 3 个），输出见 §2。Vitest 44 与 parity 3 仍是 2026-12-03 记录，本次未重跑。
+2026-12-04 补记：`info` / `open` 路径绝对化的改动由用户在 Windows 宿主机重跑 `cargo test`，93 个全部通过（含新增 3 个），输出见 §2。
+
+2026-12-04 1.0.1 复测补记：用户在宿主机重建 1.0.1 的 NSIS、MSI 与 CLI，并重跑全部套件——`cargo test` 93/93、`npm run test` 44/44、`cargo test --lib` 3/3、`verify-skill.ps1` 78/78、`check-versions` 四处一致 1.0.1。修复版共存 A/B 两轮均通过，记录见 §5.10；产物哈希见 §2.1。
 
 ---
 
@@ -29,10 +31,10 @@
 
 | 套件 | 命令 | 数量 | 结果 |
 | --- | --- | --- | --- |
-| Rust workspace（核心 + CLI） | `cargo test` | 93 | 通过（2026-12-04 宿主机实测） |
-| 桌面前端纯逻辑 | `npm run test`（Vitest） | 44 | 通过（2026-12-03） |
-| 桌面 / 核心一致性 | `cd src-tauri && cargo test --lib` | 3 | 通过（2026-12-03） |
-| 前端类型检查 + 构建 | `npm run build` | — | 通过（2026-12-03） |
+| Rust workspace（核心 + CLI） | `cargo test` | 93 | 通过（2026-12-04，1.0.1 构建后） |
+| 桌面前端纯逻辑 | `npm run test`（Vitest） | 44 | 通过（2026-12-04，1.0.1 构建后） |
+| 桌面 / 核心一致性 | `cd src-tauri && cargo test --lib` | 3 | 通过（2026-12-04，1.0.1 构建后） |
+| 前端类型检查 + 构建 | `npm run build` | — | 通过（2026-12-04，1.0.1 构建后） |
 
 Rust 93 的构成：
 
@@ -48,20 +50,20 @@ Rust 93 的构成：
 
 Vitest 44 的构成：`virtualize.test.ts` 15、`sortFilter.test.ts` 13、`zoom.test.ts` 9、`infoFields.test.ts` 7。
 
-### 2.1 打包产物（2026-12-03）
+### 2.1 打包产物（2026-12-04，1.0.1）
 
-`npm run tauri build` 成功，release 编译约 1 分 22 秒，NSIS 与 MSI 两条 bundle 均生成：
+`npm run tauri build` 在 1.0.1 上首次成功（NSIS 组件下载未超时），release 编译通过，NSIS 与 MSI 两条 bundle 均生成：
 
 | 产物 | 路径 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| NSIS 安装包 | `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe` | 2.44 MiB | `adf3379fae0f47ea68e57e98e97ee86bb4bd216ff8feed3b6e69ec995b7375c4` |
-| MSI 安装包 | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.0_x64_en-US.msi` | 3.60 MiB | `9da18b60eb35b4eca8adca0f3b497d4874f617f830fccb50e273246d0d611c1c` |
-| 桌面 exe | `apps\desktop\src-tauri\target\release\image-viewer-desktop.exe` | 10.64 MiB | — |
-| CLI exe | `target\release\image-viewer.exe` | 2.24 MiB | `6145d214e7b7e35c81fdfc8943e583f51c8e7461d62394bcfee739f3ae8d03ad` |
+| NSIS 安装包 | `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe` | 2,552,728 B（2.43 MiB） | `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd` |
+| MSI 安装包 | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi` | 3,776,512 B（3.60 MiB） | `07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa` |
+| 桌面 exe | `apps\desktop\src-tauri\target\release\image-viewer-desktop.exe` | 11,162,112 B（10.64 MiB） | `c169ea173accabb33232e1df3d6805d12c730071d6d0f01170b04f5ecfc8b6af` |
+| CLI exe | `target\release\image-viewer.exe` | 2,354,688 B（2.25 MiB） | `3b4a78008fb999d71270e56e4100ad72c2d97e054bc95108e5dbc77a8735b30f` |
 
-构建成功只证明产物能生成，不证明安装、启动、路径定位或升级可用。CLI exe 的哈希是修正 `open` 定位后重新构建的版本；NSIS / MSI 仍是 18:27 的桌面构建（桌面代码未改动）。
+四条哈希与 `SHA256SUMS.txt`（`scripts\release-hashes.ps1` 生成）逐条一致。本构建的 MSI ProductCode 为 `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`，MSI 与 NSIS 均通过 `cargo build --release` 后的桌面构建打包。
 
-2026-12-04 的 `info` / `open` 路径改动只跑过 `cargo test`（debug test profile），**没有重新 `cargo build --release`**。下一版 release CLI exe 的大小与哈希会与上表不同；安装包也尚未重建。
+2026-12-03 的 1.0.0 构建仍留在 bundle 目录（NSIS 2,555,562 B、`adf3379f…`；MSI 3,776,512 B、`9da18b60…`），仅作历史记录，不再代表当前代码。1.0.0 与 1.0.1 的 MSI 大小相同但哈希不同，不能凭大小判断版本。
 
 ---
 
@@ -105,7 +107,7 @@ cargo tree -p image-viewer-cli | Select-String tauri
 node scripts\check-versions.mjs
 ```
 
-预期打印四处声明并输出 `OK: 4 declarations agree on 1.0.0.`；不一致时列出冲突版本并退出 1。脚本已在 Linux 沙箱的 Node 22.23.5 上跑过（一致与不一致两种输入）。
+预期打印四处声明并输出 `OK: 4 declarations agree on <当前版本>.`（2026-12-04 为 `1.0.1`）；不一致时列出冲突版本并退出 1。脚本已在 Linux 沙箱的 Node 22 上跑过（一致与不一致两种输入），升版后复跑输出 `OK: 4 declarations agree on 1.0.1.`。
 
 Skill 契约自检（先 `cargo build --release`）：
 
@@ -176,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
 - `info` 字段、动画 GIF、文件缺失 → 退出 2。
 - 相对路径绝对化（2026-12-04 新增并实测）：`info` 用相对路径时 `data.path` 为绝对路径；`info` 与 `open` 在文件缺失时错误项的 `path` 也是绝对路径。
 - 参数错误 → JSON 信封 + 退出 1。
-- `--help` 文本 + 退出 0；`--version` 含 `image-viewer` 与 `1.0.0`。
+- `--help` 文本 + 退出 0；`--version` 含 `image-viewer` 与当前 crate 版本（`env!("CARGO_PKG_VERSION")`，2026-12-04 起不再硬编码）。
 - `scan --format table` 输出 TSV，不是 JSON。
 
 命令行为：
@@ -239,7 +241,462 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 - 冷启动：应用未运行时 `image-viewer open png-05-1920x1080.png` → JSON `status=success`，进程数 0→1。
 - 单实例转发：应用已运行时再 `open jpg-00.jpg` → JSON `status=success`，进程数仍为 1。
 - 版本：`image-viewer --version` 与安装版 exe 的 `ProductVersion` 均为 `1.0.0`。
-- 未测试：升级安装、卸载、MSI 安装、开始菜单快捷方式、SmartScreen 提示、安装目录写权限。
+- 未测试：SmartScreen 提示、`/D` 自定义目录、应用运行中卸载。开始菜单快捷方式、MSI 安装目录写权限、MSI 修复与升级已在 §5.3 / §5.6 实测；共存 A/B 轮见 §5.8–§5.9（修复前 1.0.0 包），修复版 1.0.1 复测见 §5.10。
+
+上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B 复测通过（§5.10）；剩 SmartScreen 与 `/D` 等记录项。
+
+### 5.2 NSIS 卸载实测（2026-12-04）
+
+环境：Windows 11 宿主机；卸载对象为 2026-12-03 的 NSIS 安装（`%LOCALAPPDATA%\Image Viewer`，`image-viewer-desktop.exe` 11,162,112 B、`uninstall.exe` 80,934 B）。
+
+操作：PowerShell 直接执行 `& "$env:LOCALAPPDATA\Image Viewer\uninstall.exe"`，同一会话连续执行两次，两次均无 stdout / stderr 输出。**未记录**是否出现确认窗口、提示文案与耗时（执行人未观察），§F1 的这部分仍缺。
+
+结果：
+
+| 检查项 | 实际 | 结论 |
+| --- | --- | --- |
+| 安装目录 | `C:\Users\xheih\AppData\Local\Image Viewer` 已不存在 | 清理 |
+| HKCU 卸载登记 | 无 `DisplayName -like '*Image Viewer*'` 条目 | 清理 |
+| HKLM 卸载登记 | 无条目 | 清理 |
+| 开始菜单快捷方式 | 无 `*Image Viewer*` 快捷方式 | 清理 |
+| 桌面快捷方式 | 无 | 清理 |
+| 缓存 | `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs` 保留；6,044 个文件，共 26.4 MB | 保留（未承诺删除） |
+| CLI `open` | `status=error`、`errors[0].code=APP_NOT_FOUND`、退出码 2、stderr 空 | 符合契约 |
+| CLI 自身 | 能正常执行并输出 JSON | 不受卸载影响 |
+
+未覆盖：静默卸载 `/S` 的退出码（清单 §C4）；卸载时应用正在运行（§F5）；卸载后重装（§F6）；升级安装；MSI 安装与卸载。卸载是否应清除缓存没有契约规定，本次只记录"保留"这一事实；是否写入 README / SECURITY 待定。
+
+### 5.3 NSIS 全新安装实测（2026-12-04）
+
+对象：`Image Viewer_1.0.0_x64-setup.exe`，SHA-256 `adf3379f…b7375c4`，与 §2.1 记录一致（交互安装，非静默）。安装前机器处于 §5.2 卸载后的干净状态。
+
+结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 安装目录内容 | 仅两文件：`image-viewer-desktop.exe` 11,162,112 B（12-03 18:26）、`uninstall.exe` 80,934 B（12-04 15:29） |
+| 桌面 exe SHA-256 | `92717926d33a600f0b6c64d5ba1041fc69f703cc3154889473809cb8341190f5` |
+| VersionInfo | `ProductVersion` 1.0.0 / `FileVersion` 1.0.0 / `ProductName` Image Viewer / `CompanyName` Micro Tools Lab |
+| HKCU 卸载登记 | 一条：DisplayName `Image Viewer`、DisplayVersion 1.0.0、Publisher `Micro Tools Lab`、PSChildName `Image Viewer`；`InstallLocation` 值带字面引号 `"C:\Users\xheih\AppData\Local\Image Viewer"`；`UninstallString` `"C:\Users\xheih\AppData\Local\Image Viewer\uninstall.exe"` |
+| 开始菜单快捷方式 | 存在：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Image Viewer.lnk`；目标 `C:\Users\xheih\AppData\Local\Image Viewer\image-viewer-desktop.exe`，工作目录 `C:\Users\xheih\AppData\Local\Image Viewer` |
+| 桌面快捷方式 | 存在：`C:\Users\xheih\Desktop\Image Viewer.lnk`；目标与工作目录同上 |
+| HKLM 卸载登记 | 无 `DisplayName -like '*Image Viewer*'` 条目 |
+| `--version` | `image-viewer 1.0.0` 文本，退出码 0（文本输出，非 JSON） |
+| `open` 冷启动 | `status=success`、`data.path` 绝对路径正斜杠、退出码 0；进程数 0→1；进程路径为 `C:\Users\xheih\AppData\Local\Image Viewer\image-viewer-desktop.exe` |
+| `open` 第二次（另一张图） | `status=success`；进程数仍为 1（单实例转发） |
+
+未覆盖：安装时的 UAC 与 SmartScreen 观察、向导默认路径与完成页（§B2/§B3，执行人未记录）；安装后首次启动的窗口行为（§B7 只核对了 `open` 起的进程路径）；缓存目录未重新统计（沿用 §5.2 的 6,044 文件 / 26.4 MB）。
+
+`InstallLocation` 是否应含引号未作判断：这是 NSIS 写出的原值，按"记录实际"保留；若后续有工具消费该值，需要单独评估。
+
+### 5.4 同版本维护安装（2026-12-04）
+
+前置：§5.3 安装完成，应用运行中（PID 69580）。操作：双击同一个 `Image Viewer_1.0.0_x64-setup.exe`，出现 NSIS 维护页 "Already Installed"，选择 `Add/Reinstall components`，Next。
+
+结果（第一次尝试，应用运行中，点击取消）：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 安装器提示 | "Image Viewer is running! Click OK to kill it"（确定 / 取消） |
+| 点击取消后 | "Installation Aborted — Setup was not completed successfully. Image Viewer is running! Please close it first then try again."；进度条停在中途，向导不再继续 |
+| 进程 | PID 69580 未被结束 |
+| 安装目录 | 两文件 mtime 未变：`image-viewer-desktop.exe` 12-03 18:26:48、`uninstall.exe` 12-04 15:29:09 |
+| HKCU 卸载登记 | 仍一条，DisplayVersion 1.0.0 |
+| `open` | `status=success`、退出码 0；进程数仍为 1 |
+
+结论（应用运行中）：同版本维护安装不会静默覆盖。选取消即中止，安装器不改文件、不结束进程。选"确定"会结束进程并继续，该分支未测。
+
+第二次尝试（关闭应用，进程数 0）：维护页 → `Add/Reinstall components` → 无 running 提示 → 到完成页。结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 安装目录 | 仍两个文件，无 `-1` 副本或其他残留 |
+| `uninstall.exe` | CreationTime 15:29:09（未变）、LastWriteTime 15:42:45（首次安装为 15:29:09） |
+| `image-viewer-desktop.exe` | LastWriteTime 仍 12-03 18:26:48；未用其他手段证明本次被重写 |
+| HKCU 卸载登记 | 仍一条，DisplayVersion 1.0.0 |
+| `open` | `status=success`、退出码 0；进程数 1 |
+
+解释：NSIS 解包时会保留包内文件的原始时间，桌面 exe 的 mtime 是构建时间（12-03 18:26:48）；`uninstall.exe` 由安装器现场生成，所以它的写时间能反映本次安装（15:42:45）。因此 **LastWriteTime 不能用来判断主程序是否被替换**，本次主程序是否重写未单独证明，但其内容与版本未变。
+
+更正记录：首次观察时把中止页误记为完成页，按截图与实际时间戳已更正为"被安装器中止"，前面的"完成但未重写文件"结论作废。
+
+### 5.5 NSIS 静默安装与卸载（2026-12-04）
+
+前置：§5.4 结束，先 `Stop-Process` 至进程数 0。
+
+静默卸载（清单 §C4）：
+
+```powershell
+$p = Start-Process -FilePath "$env:LOCALAPPDATA\Image Viewer\uninstall.exe" -ArgumentList '/S' -Wait -PassThru; $p.ExitCode
+```
+
+结果：退出码 0；3 秒后 `Test-Path "$env:LOCALAPPDATA\Image Viewer"` 为 `False`（目录已删除）；HKCU 与 HKLM 的 `DisplayName -like '*Image Viewer*'` 查询均无条目。**注册表仍有残留：** `HKCU\Software\Micro Tools Lab\Image Viewer` 保留 `InstallDir`、`Installer Language`、`Desktop Shortcut`、`Start Menu Shortcut` 等值（根据 §5.6 的 AppSearch 结果推断，ARP 清理不等于注册表清理）。
+
+静默安装（清单 §C1，从干净状态）：
+
+```powershell
+$p = Start-Process -FilePath "...\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe" -ArgumentList '/S' -Wait -PassThru; $p.ExitCode
+```
+
+结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 退出码 | 0 |
+| 安装目录 | 两文件：`image-viewer-desktop.exe` 11,162,112 B（mtime 12-03 18:26:48，包内时间）、`uninstall.exe` 80,934 B（15:57:37） |
+| 进程 | 安装完成后无实例启动（静默安装不自动启动应用） |
+| HKCU 卸载登记 | 一条，1.0.0 |
+| 快捷方式 | 开始菜单与桌面 `.lnk` 均存在，路径与 §5.3 相同 |
+| `open` | `status=success`、退出码 0、进程数 1 |
+
+应用运行中执行静默安装（清单 §C2）：应用有 1 个实例时执行同一 `/S` 命令。
+
+结果：退出码 0；3 秒后进程数 1 → 0（**静默模式直接结束运行中的实例，没有交互提示**）；`uninstall.exe` 写时间更新为 16:01:13；桌面 exe 仍为包内时间 12-03 18:26:48。这与交互模式"提示并等待用户确认"不同，属静默安装的既有行为，记录在案。
+
+未覆盖：`/D` 自定义目录（§C3）；静默安装是否出现任何 UI（`/S` 下未目测到窗口）。
+
+### 5.6 MSI 安装、卸载、修复与升级实测（2026-12-04）
+
+对象：`Image Viewer_1.0.0_x64_en-US.msi`。安装前 NSIS 已按 §5.5 静默卸载。管理员权限执行 `msiexec /i ... /qn /l*v %TEMP%\iv-msi-install.log`，退出码 0。
+
+结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| `ALLUSERS` | 1（per-machine 登记） |
+| `INSTALLDIR` | `C:\Users\xheih\AppData\Local\Image Viewer\`（per-user 路径） |
+| 安装文件 | `image-viewer-desktop.exe` 11,162,112 B（mtime 12-03 18:27）、`Uninstall Image Viewer.lnk` 982 B |
+| HKLM 卸载登记 | 一条，ProductCode `{EFA67D1C-2146-427B-9330-3FB625233BAB}`，DisplayVersion 1.0.0，Publisher `Micro Tools Lab`，InstallLocation 为上述路径 |
+| HKCU 卸载登记 | 无 |
+| 开始菜单快捷方式 | `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Image Viewer\Image Viewer.lnk` |
+| 桌面快捷方式 | `C:\Users\Public\Desktop\Image Viewer.lnk` |
+| PATH | Machine 与 User 均无新增条目（未改 PATH） |
+| 版本 | ProductVersion / FileVersion 1.0.0、ProductName Image Viewer |
+
+**异常与来源：** 日志 130–143 行显示 `AppSearch` 在 `CostFinalize` 之前 "Adding INSTALLDIR property"，值为 `C:\Users\xheih\AppData\Local\Image Viewer`；日志 404 行安装时又向 `HKCU\Software\Micro Tools Lab\Image Viewer\InstallDir` 写入同一值。安装前该键已存在（`AppSearch` 在安装前就读到了它；键中还有 `Installer Language` 等由 NSIS 写入的值），说明 NSIS 卸载（至少 §5.5 的静默路径）没有清理 `HKCU\Software\Micro Tools Lab\Image Viewer`。MSI 的 AppSearch 读取了它，把 **ALLUSERS=1 的机器级安装导向了当前用户的 profile**。
+
+风险：其他用户能看到 HKLM 卸载项和公共桌面快捷方式，但程序文件在 `xheih` 名下；由其他管理员卸载会删除该用户目录中的文件。Windows 的"所有用户"预期与 per-user 实际路径不一致。
+
+**决定性实验（2026-12-04 16:13）：** 卸载 MSI（`/x`）退出码 0、安装目录删除；卸载后 `HKCU\Software\Micro Tools Lab\Image Viewer` 仍存在，剩 `(default)` 与 `Installer Language`。手工删除该键后重装 MSI：`ALLUSERS = 1`、`INSTALLDIR = C:\Program Files\Image Viewer\`（日志 180 / 468 / 475 行），实际目录为 `C:\Program Files\Image Viewer`，`%LOCALAPPDATA%\Image Viewer` 不存在。
+
+结论：MSI 在干净环境下按 per-machine 安装到 Program Files；此前的 LOCALAPPDATA 路径是 **NSIS 卸载残留的 `InstallDir` 被 MSI `AppSearch` 继承**所致。两个行为都需要记录：NSIS 卸载不清理 `HKCU\Software\Micro Tools Lab\Image Viewer`；MSI 无条件采用该键中的 `InstallDir`，即使 `ALLUSERS=1`。后果：先装 NSIS、卸载后再装 MSI，会得到"机器级登记 + 当前用户目录文件"；多用户机器上，其他用户能看到 HKLM 卸载项与公共桌面快捷方式，却访问不到文件，卸载还会删除该用户目录中的文件。
+
+干净 per-machine 安装的结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| `INSTALLDIR` | `C:\Program Files\Image Viewer\`（`ALLUSERS = 1`，日志 180 / 468 / 475 行） |
+| 版本 | ProductVersion / FileVersion 1.0.0、ProductName Image Viewer |
+| 目录内容 | 仅两文件：`image-viewer-desktop.exe` 11,162,112 B（12-03 18:27:06）、`Uninstall Image Viewer.lnk` 964 B（16:13:56） |
+| HKLM 卸载登记 | 一条，ProductCode `{EFA67D1C-2146-427B-9330-3FB625233BAB}`，InstallLocation `C:\Program Files\Image Viewer\` |
+| HKCU 安装注册表 | `InstallDir = C:\Program Files\Image Viewer\`、`Desktop Shortcut` / `Uninstaller Shortcut` / `Start Menu Shortcut` = 1（MSI 自己写入，非残留） |
+| 开始菜单快捷方式 | `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Image Viewer\Image Viewer.lnk` |
+| 桌面快捷方式 | `C:\Users\Public\Desktop\Image Viewer.lnk` |
+| `open`（冷启动） | `status=success`、退出码 0；进程路径 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`（CLI 的 `PROGRAMFILES` 分支首次实际走到）；进程数 0→1 |
+| `open`（第二次） | `status=success`；进程数仍为 1（单实例转发） |
+| ACL | 继承 Program Files 默认 ACL：Users `(RX)`，Administrators / SYSTEM / TrustedInstaller `(F)`；写探测在非提权窗口执行（`IsInRole(Administrator)` = `False`），`New-Item` 失败、`Test-Path` 为 `False`，即标准用户不可写 |
+
+**MSI 卸载（2026-12-04）：** 管理员权限执行：
+
+```powershell
+$p = Start-Process msiexec.exe -ArgumentList @('/x','{EFA67D1C-2146-427B-9330-3FB625233BAB}','/qn','/l*v',"$env:TEMP\iv-msi-uninstall2.log") -Wait -PassThru; $p.ExitCode
+```
+
+结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 退出码 | 0（`/qn`，日志 `%TEMP%\iv-msi-uninstall2.log`） |
+| 安装目录 | 3 秒后 `Test-Path "C:\Program Files\Image Viewer"` 为 `False` |
+| HKLM 卸载登记 | 无（64 位视图按 `DisplayName -like '*Image Viewer*'` 查询为空） |
+| HKCU 卸载登记 | 无 |
+| `HKCU\Software\Micro Tools Lab\Image Viewer` | 已删除；父键 `HKCU\Software\Micro Tools Lab` 也不存在（两个 `Test-Path` 均为 `False`；此前 `Get-ItemProperty` 空输出不能作为证据，`-ErrorAction SilentlyContinue` 会吞"找不到路径"） |
+| 开始菜单快捷方式 | `ProgramData\Microsoft\Windows\Start Menu\Programs` 下无 Image Viewer `.lnk` |
+| 桌面快捷方式 | `C:\Users\Public\Desktop` 下无 `.lnk` |
+| 其他路径 | `%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 均不存在 |
+| 缓存残留 | 保留：`%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs` 6,065 文件 / 28,795,606 B（约 27.5 MB） |
+| `open` | `status=error`、`data=null`、`errors[0].code=APP_NOT_FOUND`、退出码 2、stderr 空、进程数 0 |
+
+备注：缓存从 §5.2 的 6,044 文件 / 26.4 MB 增至 6,065 / 27.5 MB，差 21 个文件；推测与 MSI 安装后两次 `open` 时网格生成的缩略图有关，未逐文件核对。两种安装包的卸载都不清缓存。
+
+与 16:13 第一次卸载的差异：那次卸载后 `HKCU\Software\Micro Tools Lab\Image Viewer` 仍剩 `(default)` 与 `Installer Language`（该键最初由 NSIS 写入）；本次是干净键重装后卸载，键与父键均不存在。差异来源未进一步定位，结论只写到"本次无残留"。
+
+**MSI 修复（2026-12-04）：** 从干净状态重装 MSI（同上 `/i` 命令，日志 `%TEMP%\iv-msi-reinstall.log`），随后管理员执行：
+
+```powershell
+$p = Start-Process msiexec.exe -ArgumentList @('/fvomus','{EFA67D1C-2146-427B-9330-3FB625233BAB}','/qn','/l*v',"$env:TEMP\iv-msi-repair.log") -Wait -PassThru; $p.ExitCode
+```
+
+结果：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 重装（前置） | 退出码 0；装回 `C:\Program Files\Image Viewer`；HKLM ARP 一条（同一 ProductCode、1.0.0、InstallLocation `C:\Program Files\Image Viewer\`） |
+| 修复退出码 | 0 |
+| 目录 / ARP | 均不变 |
+| 主程序 mtime | 修复前后均为 2026-12-03 18:27:06（包内时间），**文件未被重写** |
+| `open` | `status=success`、退出码 0、进程路径 `C:\Program Files\Image Viewer\image-viewer-desktop.exe` |
+
+解释：`/fvomus` 中 `o` 的重装条件是"文件缺失或已安装版本更旧"，同版本且文件存在时不重写，因此 mtime 不变不能判为修复失败。
+
+**补回实验（同日）：** 把主程序改名为 `image-viewer-desktop.exe.bak`，再执行同一 `/fvomus` 命令：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 修复退出码 | 0（日志 `%TEMP%\iv-msi-repair2.log`） |
+| 文件恢复 | `image-viewer-desktop.exe` 重新出现，11,162,112 B，mtime 2026-12-03 18:27:06（包内时间） |
+| `open` | `status=success`、退出码 0（该轮旧实例仍在运行，属单实例转发；新 exe 的冷启动见上一轮修复） |
+| 残留与删除 | `.bak` 为测试残留。删除失败原因：改名时应用仍在运行，进程映像即被改名的文件（image section 句柄不允许删除）；表现为提权窗口 `Remove-Item` 报 Access denied、`[IO.File]::Open(..., ReadWrite, ReadWrite,Delete)` 报"正在被另一进程使用"，而目录可写、ACL 正常、属性仅 Archive。`Stop-Process` 后 `Remove-Item` 成功，`Test-Path` 为 `False` |
+
+结论：修复对缺失文件有效（`o` 模式正确触发重装）。
+
+**MSI 升级（2026-12-04，1.0.0 → 1.0.1）：** 四处版本改为 1.0.1，`node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.0.1.`。`npm run tauri build` 首次在 NSIS 打包阶段下载 `nsis_tauri_utils.zip`（GitHub）超时失败；Rust 编译已成功，桌面 exe 已是 1.0.1。改用 `npm run tauri build -- --bundles msi` 成功，生成 `Image Viewer_1.0.1_x64_en-US.msi`，3,776,512 B，SHA-256 `99aa3efeafaa346ec33911dd91a8c45d37aa5a6aa1bd976dff4f5059c2069de5`。
+
+安装：非管理员窗口直接执行 `msiexec /i ... /qn` 返回 **1603**（静默模式无法弹 UAC，属环境限制，不是包缺陷）；管理员窗口执行同一命令退出码 0（日志 `%TEMP%\iv-msi-upgrade.log`）。
+
+| 检查项 | 实际 |
+| --- | --- |
+| ARP | 恰好一条，DisplayVersion 1.0.1，InstallLocation `C:\Program Files\Image Viewer\` |
+| ProductCode | 新 `{28BFC220-80A5-43E2-8513-869C7817D6B4}`；旧 `{EFA67D1C-2146-427B-9330-3FB625233BAB}` 已不存在 |
+| 安装目录 | `image-viewer-desktop.exe` 11,162,112 B、`Uninstall Image Viewer.lnk` 964 B；无两份并存 |
+| ProductVersion | 1.0.1 |
+| `%LOCALAPPDATA%\Image Viewer` | 不存在 |
+| `open` | `status=success`、退出码 0、进程路径 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`；运行中 exe 的 ProductVersion = 1.0.1 |
+
+备注：安装目录里的 0 B `probe.txt`（16:47:50）是 ACL 诊断用的探针文件，非 MSI 产物，卸载前已删除。
+
+卸载 1.0.1：
+
+```powershell
+$p = Start-Process msiexec.exe -ArgumentList @('/x','{28BFC220-80A5-43E2-8513-869C7817D6B4}','/qn','/l*v',"$env:TEMP\iv-msi-uninstall-101.log") -Wait -PassThru; $p.ExitCode
+```
+
+结果：退出码 0；安装目录删除；HKLM/HKCU ARP 均 0 条；`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在；公共桌面与 ProgramData 开始菜单无快捷方式；`%LOCALAPPDATA%\Image Viewer` 不存在；`open` → `APP_NOT_FOUND`、退出码 2、进程数 0。
+
+收尾：四处版本已改回 1.0.0，`check-versions` 输出 `OK: 4 declarations agree on 1.0.0.`。升级构建覆盖了 `target\release\image-viewer-desktop.exe`：现为 1.0.1 构建，11,162,112 B，SHA-256 `9bc3c3a170d191304d0818b64e3dc8c8876de39deefc3dc8ae1092c35aedc3ae`，mtime 2026-12-04 16:56:30。1.0.0 的 MSI / NSIS 产物哈希未变（`9da18b60…` / `adf3379f…`）；1.0.1 MSI 保留在 bundle 目录作证据。`src-tauri\Cargo.lock` 在 1.0.1 构建中被更新，下次构建会随 1.0.0 清单自动回写。
+
+### 5.7 发布校验脚本 `release-hashes.ps1`（2026-12-04）
+
+签名暂缓后，发布完整性校验由 `scripts\release-hashes.ps1` 生成 `SHA256SUMS.txt`。本次为第一次运行，使用绝对输出路径（同时验证 `-Output` 能接受绝对路径）。
+
+命令（宿主机 Windows PowerShell 5.1）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1 -Version 1.0.1 -Output "$env:TEMP\SHA256SUMS-1.0.1.txt"
+```
+
+退出码 0，stdout：
+
+```text
+WARNING: missing, skipped: apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe
+99aa3efeafaa346ec33911dd91a8c45d37aa5a6aa1bd976dff4f5059c2069de5  apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi
+9bc3c3a170d191304d0818b64e3dc8c8876de39deefc3dc8ae1092c35aedc3ae  apps\desktop\src-tauri\target\release\image-viewer-desktop.exe
+3a24b8a904620b4171f6da5870aa7fde214ca05d26a9d17faa96a7dfb0a41e36  target\release\image-viewer.exe
+Wrote C:\Users\xheih\AppData\Local\Temp\SHA256SUMS-1.0.1.txt with 3 entries (version 1.0.1)
+```
+
+`SHA256SUMS-1.0.1.txt` 内容为上面中间三行（哈希 + 两个空格 + 仓库相对路径，反斜杠），顺序与 stdout 相同，不含 WARNING 与 `Wrote` 行。
+
+判定：
+
+- 退出码 0；文件确实写到 `%TEMP%`，未落到仓库根目录。
+- 三条哈希与首次失败运行为同一组值，说明两次之间没有重新构建产物。
+- NSIS 缺失警告符合现状：1.0.1 只构建过 MSI，没有 1.0.1 的 NSIS 安装包。
+- 未签名状态下的校验链路成立：`Get-FileHash <文件> -Algorithm SHA256` 的结果可直接与清单逐行比对。
+
+**首次运行失败并修复的 bug：** 原脚本第 59 行 `$outPath = Join-Path $root $Output` 在 Windows PowerShell 5.1 下对已带盘符的 `$Output` 只做字符串拼接，得到 `D:\...\C:\Users\...\SHA256SUMS-1.0.1.txt`；`Set-Content` 把它解释为文件 `D:\...\C:` 的备用数据流，报 `Could not open the alternate data stream`，文件未写出（三条哈希本身已经算对）。现改为先用 `[System.IO.Path]::IsPathRooted` 判断，绝对路径直接用，相对路径才拼 `$root`；另加输出目录存在性检查。修复后复跑通过。
+
+附注：1.0.1 MSI 与 1.0.0 MSI 大小同为 3,776,512 B，但哈希不同（`99aa3efe…` vs `9da18b60…`）。版本字符串等长，不能凭文件大小判断是哪个版本。
+
+**1.0.1 重建后复跑（2026-12-04）：** 上面记录的是升级测试产物（当时还没有 1.0.1 的 NSIS）。修复版重建后再次运行 `release-hashes.ps1`，四条产物齐全、退出码 0，写出仓库根 `SHA256SUMS.txt`；值见 §2.1（NSIS `11b54737…`、MSI `07c5b8a2…`、桌面 exe `c169ea17…`、CLI `3b4a7800…`），不再有 NSIS 缺失警告。
+
+### 5.8 NSIS 与 MSI 共存 A 轮：先装 NSIS 再装 MSI（2026-12-04）
+
+清单：`docs/ACCEPTANCE_INSTALL.md` §9 I1。两包均为 1.0.0（**修复前**构建；1.0.1 修复版的 A/B 复测见 §5.10）。B 轮（MSI → NSIS）见 §5.9。
+
+**起手基线：** `C:\Program Files\Image Viewer`、`%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 均不存在；`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在；进程 0；HKLM / HKCU ARP 均 0 条。
+
+**步骤 1：静默安装 NSIS**（`setup.exe /S`），退出码 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| 安装目录 | `%LOCALAPPDATA%\Image Viewer` 存在；`C:\Program Files\Image Viewer` 不存在 |
+| HKCU 注册表 | 键存在；默认值 = `C:\Users\xheih\AppData\Local\Image Viewer` |
+| ARP | HKCU 一条（1.0.0，`InstallLocation` 为该目录）；HKLM 0 条 |
+| 快捷方式 | 2 个：用户桌面、用户开始菜单 |
+
+**步骤 2：管理员安装 MSI 1.0.0**（`msiexec /i ... /qn /l*v %TEMP%\iv-coexist-a.log`），退出码 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| `ALLUSERS` | 1 |
+| `INSTALLDIR` | `C:\Users\xheih\AppData\Local\Image Viewer\`（继承自 NSIS 写入的键） |
+| 安装位置 | 仍只有 `%LOCALAPPDATA%\Image Viewer`；`C:\Program Files\Image Viewer` 不存在 |
+| 目录内容 | `image-viewer-desktop.exe` 11,162,112 B、`Uninstall Image Viewer.lnk` 982 B、NSIS 的 `uninstall.exe` 80,934 B |
+| ARP | HKLM 一条（ProductCode `{EFA67D1C-2146-427B-9330-3FB625233BAB}`，`InstallLocation` = 用户目录）；HKCU 一条；共 2 条 |
+| 快捷方式 | 4 个：用户桌面、用户开始菜单、公共桌面、ProgramData 开始菜单 |
+| `open` | `status=success`、退出码 0；进程路径 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe` |
+
+未区分 MSI 是否重写了目录里的 `image-viewer-desktop.exe`：两包是同一构建、同字节，本轮没有记录 mtime。
+
+**步骤 3：静默卸载 NSIS，保留 MSI**（`uninstall.exe /S`），退出码 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| 目录 | `%LOCALAPPDATA%\Image Viewer` 仍存在，但只剩 MSI 的 `Uninstall Image Viewer.lnk` 982 B |
+| 被连带删除 | `image-viewer-desktop.exe` 与 NSIS 自己的 `uninstall.exe` 均消失（该 exe 同时是 MSI 的安装文件） |
+| ARP | HKLM 一条仍在，`InstallLocation` 仍指向该用户目录；HKCU 0 条 |
+| HKCU 注册表 | 键仍在；默认值与 `InstallDir` 均仍指向 `C:\Users\xheih\AppData\Local\Image Viewer\` |
+| 快捷方式 | 只剩公共桌面与 ProgramData 开始菜单两个 MSI 项 |
+| `open` | `status=error`、`data=null`、`errors[0].code=APP_NOT_FOUND`、退出码 2；进程数 0 |
+
+**步骤 4：管理员修复 MSI**（`msiexec /fvomus {EFA67D1C-...} /qn /l*v %TEMP%\iv-coexist-repair.log`），退出码 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| 目录 | `image-viewer-desktop.exe` 11,162,112 B 与 `Uninstall Image Viewer.lnk` 982 B 恢复；仍在 `%LOCALAPPDATA%\Image Viewer` |
+| ARP | HKLM 一条；HKCU 0 条；`C:\Program Files\Image Viewer` 仍不存在 |
+| `open` | `status=success`、退出码 0、进程路径回到用户目录 |
+
+**A 轮结论：** 机器级登记的 MSI 被 `AppSearch` 拽进 NSIS 的用户目录，两包实际共用一份文件；卸载 NSIS 会删掉 MSI 的主程序，而 HKLM 登记与 `InstallLocation` 仍指向该空目录，`open` 随即 `APP_NOT_FOUND`；修复可以补回主程序，但修复目标仍是用户目录。这与 §5.6 的机制一致，只是把后果从"卸载后装 MSI"扩展到了"卸载共存中的 NSIS"。
+
+**与清单预期不一致的一处：** 原以为 NSIS 卸载会整目录删除，实际只删了它自己的文件，留下了 MSI 的快捷方式文件——目录因此没有被清空，但可执行文件照样没了。
+
+**A 轮结束时机器状态：** MSI 仍登记（HKLM，1.0.0）并修复在 `%LOCALAPPDATA%\Image Viewer`；`C:\Program Files\Image Viewer` 不存在；`HKCU` 键残留默认值与 `InstallDir`；进程 0。B 轮开始前需卸载 MSI、删该键、确认目录消失。
+
+**未覆盖：** 没有用第二个用户账号登录验证多用户后果（预期：其他用户能看到 HKLM 登记与公共桌面快捷方式，但访问不到 `xheih` 目录里的程序）。A 轮只用单用户账号。
+
+日志：`%TEMP%\iv-coexist-a.log`、`%TEMP%\iv-coexist-repair.log`。
+
+### 5.9 NSIS 与 MSI 共存 B 轮：先装 MSI 再装 NSIS（2026-12-04）
+
+清单：`docs/ACCEPTANCE_INSTALL.md` §9 I2。两包均为 1.0.0。起手从 A 轮的不干净状态清场。
+
+**步骤 1：清场。** 管理员 `/x {EFA67D1C-2146-427B-9330-3FB625233BAB} /qn` 退出码 0；删 `HKCU` 键。结果：三处目录均 `False`、键不存在、ARP 0 条、快捷方式 0。
+
+**步骤 2：干净状态先装 MSI**（管理员 `/i ... /qn /l*v %TEMP%\iv-coexist-b-clean.log`），退出码 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| `ALLUSERS` | 1 |
+| `INSTALLDIR` | `C:\Program Files\Image Viewer\` |
+| 目录 | 只有 `C:\Program Files\Image Viewer`；`%LOCALAPPDATA%\Image Viewer` 不存在 |
+| 目录内容 | `image-viewer-desktop.exe` 11,162,112 B、`Uninstall Image Viewer.lnk` 964 B |
+| ARP | HKLM 一条（1.0.0，`InstallLocation = C:\Program Files\Image Viewer\`）；HKCU 0 条 |
+
+**步骤 3：再静默装 NSIS**（`setup.exe /S`），退出码 0。两份并存：
+
+| 检查项 | 实际 |
+| --- | --- |
+| 两个目录 | `C:\Program Files\Image Viewer`（MSI，两文件）与 `%LOCALAPPDATA%\Image Viewer`（NSIS，`image-viewer-desktop.exe` 11,162,112 B + `uninstall.exe` 80,934 B）同时存在 |
+| ARP | HKLM 一条 + HKCU 一条；`InstallLocation` 分别指向两个目录 |
+| 快捷方式 | 4 个（用户桌面、用户开始菜单、公共桌面、ProgramData 开始菜单） |
+| `open` | `status=success`、退出码 0；进程路径 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`；ProductVersion 1.0.0 |
+
+**步骤 4：卸载 NSIS，保留 MSI**（`uninstall.exe /S`），退出码 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| 目录 | 用户目录删除；`C:\Program Files\Image Viewer` 两文件完好 |
+| ARP | HKLM 一条仍在；HKCU 0 条 |
+| 快捷方式 | 剩 2 个 MSI 项 |
+| HKCU 键 | 仍存在：`InstallDir = C:\Program Files\Image Viewer\`（MSI 步骤 2 写入）、默认值 = `C:\Users\xheih\AppData\Local\Image Viewer`（NSIS 写入，卸载未清） |
+| `open` | `status=success`、退出码 0；进程路径 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`，按代码顺序改走 `PROGRAMFILES` 分支 |
+
+**步骤 5：残键下对已安装的 MSI 做维护安装**（`/i ... /qn /l*v %TEMP%\iv-coexist-b2.log`），退出码 0，`ALLUSERS=1`。日志顺序：
+
+```text
+Adding INSTALLDIR = C:\Users\xheih\AppData\Local\Image Viewer
+Modifying INSTALLDIR = C:\Program Files\Image Viewer\
+Property INSTALLDIR = C:\Program Files\Image Viewer\
+```
+
+结果：仍装在 `C:\Program Files\Image Viewer`，用户目录不存在，ARP 一条。**残键只影响"全新安装"，不会把已安装的 MSI 迁到用户目录。**
+
+**步骤 6：重装 NSIS，再卸载 MSI**（`/x ... /qn /l*v %TEMP%\iv-coexist-b-msi-uninstall.log`）。两次退出码均 0。
+
+| 检查项 | 实际 |
+| --- | --- |
+| 目录 | `C:\Program Files\Image Viewer` 删除；`%LOCALAPPDATA%\Image Viewer` 保持两文件 |
+| ARP | HKLM 0 条；HKCU 1 条 |
+| 快捷方式 | 2 个（NSIS 的） |
+| HKCU 键 | 仍存在，只剩默认值 = `C:\Users\xheih\AppData\Local\Image Viewer`；MSI 命名的值（含 `InstallDir`）已清除 |
+| `open` | `status=success`、退出码 0；进程路径回到用户目录；ProductVersion 1.0.0 |
+
+**步骤 7：收尾卸载 NSIS**，退出码 0：
+
+```text
+PROGRAM_FILES=False
+LOCALAPPDATA_IMAGE_VIEWER=False
+LOCALAPPDATA_PROGRAMS_IMAGE_VIEWER=False
+HKCU_KEY=False
+HKLM_ARP_COUNT=0
+HKCU_ARP_COUNT=0
+SHORTCUT_COUNT=0
+CACHE_COUNT=6065
+CACHE_BYTES=28795606
+PROCESS_COUNT=0
+```
+
+`open` → `APP_NOT_FOUND`、退出码 2、进程数 0。
+
+**B 轮结论：** 干净环境先装 MSI、再装 NSIS 时两份真正并存：两个目录各两文件、ARP 两条、快捷方式两套；`open` 按代码顺序先命中 `%LOCALAPPDATA%`，卸载 NSIS 后改走 `PROGRAMFILES`；双向交叉卸载都没有连带删除。A 轮的风险是**顺序相关**的：先装 NSIS（或留下指向用户目录的残键）再全新安装 MSI，才会被拽进用户目录。
+
+**两处新增事实：**
+
+1. **维护安装不重定向。** 日志先 `Adding INSTALLDIR` 为用户目录（读残键默认值），随后被现有安装覆盖为 `Modifying ... Program Files`，最终属性为 Program Files。A 轮的继承只发生在"该产品尚未安装"的全新安装。
+2. **NSIS 卸载后是否残留键不固定。** B 轮收尾时 `HKCU\Software\Micro Tools Lab\Image Viewer` 整个不存在；§5.5 与 A 轮则残留多个值。B 轮卸载前该键只剩 NSIS 写入的默认值（MSI 卸载清掉了自己命名的值），NSIS 卸载清掉默认值后键为空并被删除。机制未进一步定位，只能写"与键中剩余值有关"。
+
+**未覆盖：** 两轮都只用单用户账号；未测"NSIS 仍在安装、卸载 MSI 后立刻全新重装 MSI"——按 A 轮机制，默认值仍指向用户目录，预期会被继承，但本轮没做。日志：`%TEMP%\iv-coexist-b-clean.log`、`iv-coexist-b.log`、`iv-coexist-b2.log`、`iv-coexist-b-msi-uninstall.log`。
+
+### 5.10 共存修复的构建与复测（1.0.1，2026-12-04）
+
+**根因（上游模板，已核对源码）：** NSIS 安装时执行 `WriteRegStr SHCTX "${MANUPRODUCTKEY}" "" $INSTDIR`，即把安装目录写进 `HKCU\Software\Micro Tools Lab\Image Viewer` 的**默认值**；卸载时只有勾选"删除应用数据"才 `DeleteRegKey`（`installer.nsi`，Tauri CLI 2.13.0）。MSI 的 WiX 模板（同版本 `main.wxs`）在 `INSTALLDIR` 属性下按顺序搜索两条 HKCU 记录：先 NSIS 默认值，再 MSI 自己写的 `InstallDir`，**最后命中的生效**。NSIS 在装时只有默认值，于是 MSI 的 perMachine 安装被导向用户目录。
+
+**修复：** 新增 `apps/desktop/src-tauri/wix/main.wxs`，从 Tauri CLI 2.13.0 的模板复制，只删除第一条搜索（NSIS 默认值），保留 `InstallDir` 搜索；`tauri.conf.json` 的 `bundle.windows` 增加 `wix.template = "wix/main.wxs"`。SPEC 新增 §2.1 安装与共存契约（安装位置自决、共存独立、卸载边界、`open` 顺序不变、改行为必须复跑 A/B）。
+
+**为什么保留第二条搜索：** 已安装的 MSI 用它记住用户选择的目录，升级时不被重置；该值只由本产品的 MSI 写入。
+
+**版本：** 定为 **1.0.1**（2026-12-04）。四处声明（根 `Cargo.toml`、`apps/desktop/package.json`、`tauri.conf.json`、`src-tauri/Cargo.toml`）均为 1.0.1，`node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.0.1.`；`package-lock.json`、`App.tsx` 的版本占位与 `release-hashes.ps1` 注释同步。CLI 测试改为断言 `env!("CARGO_PKG_VERSION")`，`verify-skill.ps1` 的期望版本改读 `tauri.conf.json`（不依赖 `tool.json`）。两个 `Cargo.lock` 内的 `image-viewer-cli` / `image-viewer-desktop` 均已回写为 1.0.1；`tool.json` 已改为 1.0.1 / released。
+
+**构建（2026-12-04，宿主机）：** `npm run tauri build` 首次成功，NSIS 组件下载未超时；NSIS 2,552,728 B、MSI 3,776,512 B；`cargo build --release` 通过。测试：`cargo test` 93/93、`npm run test` 44/44、桌面 parity 3/3、`verify-skill.ps1` `ALL PASS (78/78)`、`check-versions.mjs` 四处一致。四条产物哈希见 §2.1，`SHA256SUMS.txt` 与本构建一致。
+
+**A 轮复测（修复版，先 NSIS 后 MSI）：** 静默装 NSIS 退出码 0；管理员装 MSI 退出码 0，`ALLUSERS=1`，`INSTALLDIR=C:\Program Files\Image Viewer\`，不再被 NSIS 目录继承。新 ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`；`C:\Program Files\Image Viewer` 与 `%LOCALAPPDATA%\Image Viewer` 同时存在；ARP 为 HKLM 1 条 + HKCU 1 条；两次 `open` 均先命中用户目录（`open` 顺序未变）。
+
+卸载 NSIS：
+
+```text
+NSIS_UNINSTALL_EXIT=0
+LOCALAPPDATA_IMAGE_VIEWER=False
+PROGRAM_FILES=True
+PF_HASH_BEFORE=D10CED4E6ABBAF17276E49435F1014AE07FFA0366C2968D7E13A655500CDADF6
+PF_HASH_AFTER =D10CED4E6ABBAF17276E49435F1014AE07FFA0366C2968D7E13A655500CDADF6
+HKLM_ARP_COUNT=1
+HKCU_ARP_COUNT=0
+```
+
+主程序哈希前后一致，即卸载 NSIS 未触碰 MSI 主程序；随后 `open` 改走 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`，退出码 0。
+
+**B 轮复测（修复版，先 MSI 后 NSIS）：** 干净环境先装 MSI → `Program Files`，HKLM 一条；再装 NSIS → 用户目录出现，HKCU 一条。两目录各两文件，ARP 共两条，快捷方式共四份；并存时 `open` 命中用户目录。卸载 NSIS：MSI 主程序哈希不变，`open` 改走 `PROGRAMFILES`。重装 NSIS 后卸载 MSI：NSIS 两文件完好，ARP 只剩 HKCU 一条，`open` 回到用户目录。
+
+**最终清场：**
+
+```text
+PROGRAM_FILES=False
+LOCALAPPDATA_IMAGE_VIEWER=False
+HKCU_KEY=False
+HKLM_ARP_COUNT=0
+HKCU_ARP_COUNT=0
+PROCESS_COUNT=0
+CACHE_COUNT=6065
+CACHE_BYTES=28795606
+```
+
+最终 `open` → `APP_NOT_FOUND`，退出码 2。缓存保留 6,065 文件 / 28,795,606 B。
+
+**判定：** 满足 `docs/ACCEPTANCE_INSTALL.md` §9 I4 第 5 条——先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改 MSI 主程序哈希、`open` 走 `PROGRAMFILES`。共存修复在 1.0.1 构建上通过 A/B 两轮复测（单用户账号）。
+
+**未执行：** B 轮可选的"残键下维护安装"一次因 UAC 取消未执行，不影响 A/B 核心判定；SmartScreen / UAC / 向导页观察、应用运行中卸载、`/D` 自定义目录、多用户验证仍未做。
 
 ---
 
@@ -291,7 +748,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 
 以下项目记录尚未完成的风险；原 CI 两个旧缺口已由首次运行解除，保留记录便于追溯：
 
-1. **安装后的升级与卸载未测试。** NSIS 已安装并完成启动与 `open` 回归（§5.1），但升级、卸载、开始菜单快捷方式、SmartScreen 提示、安装目录写权限未测；MSI 产物已生成但未安装。代码签名未配置。
+1. **NSIS 与 MSI 的安装、卸载、修复、升级均已实测；共存 A、B 两轮均已测。** 2026-12-04 实测：NSIS 交互卸载（§5.2）、静默安装 / 卸载（§5.5）、重装（§5.3）、同版本维护安装（§5.4）、MSI 安装 / 卸载 / 修复 / 升级（§5.6，修复含缺失文件补回实验，升级为 1.0.1 覆盖 1.0.0）。共存 A 轮（§5.8）：NSIS 在装时 MSI 继承其 `InstallDir` 写进同一用户目录；卸载 NSIS 连带删除 MSI 主程序，HKLM 登记仍在、`open` → `APP_NOT_FOUND`；`/fvomus` 可补回。共存 B 轮（§5.9）：干净环境先 MSI 后 NSIS 时两份真正并存，双向交叉卸载无连带删除；残键只影响全新安装，不迁移已装的 MSI。共同结果：安装目录、ARP、快捷方式清理，缓存保留。MSI 卸载后 `HKCU` 键与父键均不存在；NSIS 路径是否残留该键与键中剩余值有关（见第 13 条）。1.0.1 修复版已重建并复跑 A/B（§5.10）：先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希不变。仍缺：应用运行中卸载、SmartScreen 提示未记录。代码签名暂缓（成本决定，`HANDOFF.md` §8.1），发布附 `SHA256SUMS.txt`。
 2. **打包版内存只有单次观察。** 155 MB → 201 MB / 7 进程是目测级别的一次结果（未记录具体读数工具），没有 WebView2 heap snapshot，也没有重复测量。
 3. **Agent Skill 已完成真实 Agent 调用（2026-12-04）。** Codex 按 Skill 文档执行 `--version → scan → contact-sheet`，详见 §9.2；CLI 契约自检同日 78/78。
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
@@ -303,6 +760,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 10. **macOS** 未实现，也未测试。
 11. **其他 reparse point 类型未测试。** 自动化用例覆盖符号链接与 Windows junction；OneDrive 等云端占位文件的行为未验证，`is_symlink()` 可能不把它们视为链接。
 12. **桌面无权限目录未单独验证。** CLI 有一次手工记录；桌面侧只确认了"不崩溃"这一设计目标，未实际用受 ACL 保护的目录跑过。
+13. **NSIS 卸载残留 `HKCU\Software\Micro Tools Lab\Image Viewer`，MSI 会继承其 `InstallDir`。** 2026-12-04 实测（§5.6）：静默卸载后该键仍在（`InstallDir`、`Installer Language`、快捷方式开关等值）；随后 MSI 的 `AppSearch` 在 `ALLUSERS=1` 下仍把 `INSTALLDIR` 设为残留的用户目录路径，产生"机器级登记 + 用户目录文件"；手工删除该键后 MSI 正常装到 `C:\Program Files\Image Viewer`。多用户机器上存在跨用户卸载风险。修复方向：NSIS 卸载清理该键，或 MSI 不再采用外部 `InstallDir`（改行为前先改 SPEC）。2026-12-04 干净键重装 MSI 后再卸载：该键与父键均不存在（§5.6），即本次 MSI 卸载清掉了自己写入的值；NSIS 侧的残留问题不变。共存 A 轮（§5.8）表明不需要"卸载 NSIS"这一步：NSIS 安装期间的键同样被 MSI 采用，两包直接写进同一用户目录，卸载 NSIS 时 NSIS 的卸载器会删除共用的主程序，MSI 登记却保留。共存 B 轮（§5.9）补充两点：继承只发生在**全新安装**——对已装的 MSI 做维护安装时，日志先 `Adding INSTALLDIR` 为用户目录，随即被现有安装覆盖为 Program Files；NSIS 卸载后键是否残留不固定，B 收尾时键为空被整个删除，与 §5.5/A 轮的多值残留不同，机制未定位。修复（MSI 不再读取 NSIS 默认值）已构建并在 1.0.1 上复测通过（§5.10）：NSIS 在装时 MSI 的 `INSTALLDIR` 仍为 Program Files。本轮未单独复查 NSIS 卸载后该键是否残留；在 1.0.1 下它不再影响 MSI 安装。
 
 ### 9.1 GitHub Actions 运行记录
 
@@ -353,11 +811,24 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 性能实测 | 完成（单机、有乐观值） |
 | 只读抽样验证 | 通过（3 个抽样文件） |
 | 权限拒绝 | 部分（一次手工记录，无自动化） |
-| 安装包构建（NSIS / MSI） | 通过（2026-12-03） |
-| NSIS 安装 / 启动 / `open` 回归 | 通过（2026-12-03） |
-| 升级 / 卸载 / MSI 安装 | 未测试 |
+| 安装包构建（NSIS / MSI） | 通过（2026-12-04 重建 1.0.1；产物见 §2.1） |
+| NSIS 安装 / 启动 / `open` 回归 | 通过（2026-12-03 首次；2026-12-04 重装复核，见 §5.3） |
+| NSIS 卸载（交互） | 通过（2026-12-04，见 §5.2；缓存保留 26.4 MB） |
+| 同版本维护安装 | 已测（2026-12-04，见 §5.4：运行中会提示，取消即中止；关闭应用后完成，ARP 一条、无重复、`open` 正常） |
+| 升级安装 | 未测试 |
+| MSI 安装 | 通过（干净键后 per-machine 至 `C:\Program Files`；`open` 走 PROGRAMFILES 分支；用户只读 ACL；见 §5.6）；NSIS→MSI 顺序存在路径污染，见 §9 第 13 条 |
+| MSI 卸载 | 通过（2026-12-04，见 §5.6：安装目录 / HKLM·HKCU ARP / HKCU 键与父键 / 快捷方式均清理；缓存保留 6,065 文件 / 27.5 MB；`open` → `APP_NOT_FOUND`、退出码 2） |
+| MSI 修复 | 通过（2026-12-04，见 §5.6：`/fvomus` 退出码 0；同版本文件不重写；改名后重跑可补回主程序；`open` 正常） |
+| MSI 升级（1.0.0→1.0.1） | 通过（2026-12-04，见 §5.6：覆盖安装退出码 0；ARP 一条、版本 1.0.1、无并存；卸载后清理干净） |
+| NSIS 静默卸载 `/S` | 通过（退出码 0；目录删除；HKCU/HKLM 均无条目，见 §5.5） |
+| NSIS 静默安装 `/S` | 通过（退出码 0、产物/ARP/快捷方式正常；未自动启动；运行中安装会直接结束应用，见 §5.5） |
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
 | Agent Skill 全链路 | 通过（Codex 真实调用 2026-12-04，见 §9.2；契约自检 78/78） |
 | UI E2E | 未测试（V1.0 范围外） |
 | 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
+| 发布校验脚本 `release-hashes.ps1` | 通过（2026-12-04 宿主机，退出码 0；3 条哈希、1 条 NSIS 缺失警告；修复 PS 5.1 绝对路径拼接 bug 后复跑，见 §5.7） |
+| NSIS+MSI 共存（修复前 1.0.0，A 轮 NSIS→MSI） | 已记录（存在风险）：MSI 落到用户目录；卸载 NSIS 连带删主程序，HKLM 登记残留，`open` → `APP_NOT_FOUND`，修复可补回（§5.8） |
+| NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
+| 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
+| 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
 | CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 五次已登记 Actions 运行：run #1–#4、#6；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记） |

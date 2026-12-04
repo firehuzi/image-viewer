@@ -1715,18 +1715,18 @@ dependencies = [
 
 [[package]]
 name = "image-core"
-version = "1.0.0"
+version = "1.0.1"
 
 [[package]]
 name = "image-scanner"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "image-core",
 ]
 
 [[package]]
 name = "image-viewer-desktop"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "base64 0.22.1",
  "image-core",
@@ -3820,7 +3820,7 @@ dependencies = [
 
 [[package]]
 name = "thumbnail-engine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "image",
  "image-core",

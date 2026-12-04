@@ -74,6 +74,16 @@
 
 不能只交付 UI 原型，也不能只交付 CLI Demo。
 
+### 2.1 安装与共存契约
+
+1. **安装位置自决。** NSIS 包为 per-user，安装位置由 NSIS 自身决定（默认 `%LOCALAPPDATA%\Image Viewer`，`/D` 可覆盖）；MSI 包为 per-machine，安装位置由 MSI 自身决定（默认 `%ProgramFiles%\Image Viewer`，安装向导或命令行显式指定可覆盖）。两种包都不得从另一方的注册表记录继承安装目录。
+2. **共存独立。** 两种包可在同一台机器并存：各自目录、ARP 条目、快捷方式与注册表值；任意安装顺序都不得使已装的一方不可用。
+3. **卸载边界。** 卸载任一包只删除自己写入的文件、快捷方式、ARP 与注册表值；不得删除另一包的文件或登记。
+4. **`open` 定位不变。** 共存时按 §6.7 顺序，`%LOCALAPPDATA%` 副本优先；卸载其一后自动落到剩余副本。
+5. **验证要求。** 改动安装行为必须重跑 `docs/ACCEPTANCE_INSTALL.md` §9 的 A、B 两轮并记录实际结果；不得以"配置已改"或"模板已换"代替复测。
+
+实现说明：上游 Tauri 的 WiX 模板默认把 NSIS 写入的安装目录当作 MSI 的 `INSTALLDIR` 初值。本产品通过 `bundle.windows.wix.template` 使用自定义模板（`apps/desktop/src-tauri/wix/main.wxs`），仅去掉该继承，保留 MSI 自身安装目录记录的搜索，以维持同一 MSI 的自定义目录升级。
+
 ---
 
 ## 3. 架构

@@ -55,7 +55,7 @@ export default function App() {
   const [thumbPreset, setThumbPreset] = useState<ThumbPreset>("medium");
 
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-  const [version, setVersion] = useState("1.0.0");
+  const [version, setVersion] = useState("1.0.1");
 
   const filtered = useMemo(() => {
     if (!data) return [];

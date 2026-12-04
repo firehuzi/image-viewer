@@ -42,8 +42,11 @@ if (-not $Cli) {
 }
 $Cli = (Resolve-Path $Cli).Path
 
-$tool = Get-Content (Join-Path $repoRoot "tool.json") -Raw | ConvertFrom-Json
-$expectedVersion = "image-viewer " + $tool.version
+# The CLI version follows tauri.conf.json, which check-versions keeps in sync
+# with the workspace. tool.json is release metadata and may lag until release,
+# so it is not used here.
+$conf = Get-Content (Join-Path $repoRoot "apps\desktop\src-tauri\tauri.conf.json") -Raw | ConvertFrom-Json
+$expectedVersion = "image-viewer " + $conf.version
 
 if (-not $WorkDir) {
     $WorkDir = Join-Path $env:TEMP ("iv-skill-verify-" + [guid]::NewGuid().ToString("N"))
