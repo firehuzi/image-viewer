@@ -1,6 +1,6 @@
 # 安装生命周期验收清单（V1.0）
 
-**状态：执行中（2026-12-04 起）。** 本文件定义步骤与判定口径；实测记录写入 `TESTING.md` §5.2–§5.13，结论汇总见 §14 N1。1.0.1 修复版已完成 A/B 复测（§5.10）、交互安装的 SmartScreen / UAC / 向导补测（§5.11）、运行中卸载结果（§5.12，交互提示细节未捕获）与多用户验证（§5.13，K3 交互证据缺失）；剩余 F5 / K3 交互细节与 M 系列未测项，`/D` 已决定跳过。只填实际观察，未执行的项目不写"通过"。
+**状态：执行中（2026-12-04 起）。** 本文件定义步骤与判定口径；实测记录写入 `TESTING.md` §5.2–§5.13，结论汇总见 §14 N1。1.0.1 修复版已完成 A/B 复测（§5.10）、交互安装的 SmartScreen / UAC / 向导补测（§5.11）、运行中卸载两轮复跑（§5.12，核心行为已观察，精确点击时刻与有效截图未采集）与多用户验证（§5.13，K3 取消分支及 UAC 文案缺失）；剩余 K3 交互证据、跨用户 ARP 时点与 M 系列未测项，`/D` 已决定跳过。只填实际观察，未执行的项目不写"通过"。
 
 关联记录：`TESTING.md` §5.1（已完成的 NSIS 安装与 `open` 回归）、§9.1（CI）、§9.11（已知缺口）；`HANDOFF.md` §8.2、§9.11。执行结束后按 §14 回写这两份文件。
 
@@ -363,7 +363,7 @@ $LASTEXITCODE
 
 判定：是否阻止卸载、是否自动关闭、是否留下半删目录。记录实际。
 
-记录（1.0.1，2026-12-04）：卸载前应用进程 1。启动卸载器后可完成，应用进程归零；安装目录、ARP、快捷方式均清理，无半删目录；`open` → `APP_NOT_FOUND`、退出码 2。`HKCU\Software\Micro Tools Lab\Image Viewer` 保留默认值与 `Installer Language=1033`，缓存保留。因 Computer Use 被 Escape 停止，卸载提示原文、按钮、点击项及进程退出时点未捕获；结论记为部分通过，证据见 `TESTING.md` §5.12。
+记录（1.0.1，2026-12-04）：两轮复跑。没有出现单独的“应用正在运行”警告，卸载器直接显示普通确认页；控件文字包含 `Uninstall Image Viewer`、`Remove Image Viewer from your computer.`、`C:\Users\xheih\AppData\Local\Image Viewer\`、`Delete the application data`，按钮为 `Uninstall`、`Cancel`。执行路径随后进入 `Uninstalling` 进度页。第一轮进程日志记录应用从 1 变 0、转换间隔约 0.217 s，卸载器退出码 0；卸载后安装目录、ARP、快捷方式清理，应用进程 0，无半删目录，`open` → `APP_NOT_FOUND`、退出码 2。缓存保留 6,080 文件 / 28,957,450 B；第一轮后 HKCU 键仍存在（该轮勾选状态未记录），第二轮勾选 `Delete the application data` 后键与父键被删除，与模板仅勾选时才清键的行为一致。精确点击时刻和有效对话框截图未采集，截图文件实际保存了聊天屏幕；结论记为部分通过，证据见 `TESTING.md` §5.12。
 
 ### F6 卸载后重装
 
@@ -638,7 +638,7 @@ Test-Path "$env:LOCALAPPDATA\Image Viewer\acl-probe.txt"
 
 判定：记录是否触发 UAC、提权方式、安装结果与退出码；标准用户提供管理员凭据后安装成功属正常，不以"预期被拒绝"代替实际。未提供凭据或取消时不应安装。
 
-记录（2026-12-04，1.0.1）：从标准用户 `ivtest` 启动 MSI，安装成功（过程中发生提权，但安全桌面 UAC 文案未捕获），装到 `C:\Program Files\Image Viewer`，主程序 1.0.1；HKLM ARP 1 条、`InstallLocation=C:\Program Files\Image Viewer`；公共桌面与公共开始菜单快捷方式存在；该用户已装 NSIS 用户副本时，MSI 未被带到用户目录。方法为 `CreateProcessWithLogonW` + `LoadUserProfile`，未做完整注销登录；"取消 UAC 后安装未发生"分支未执行。结论：功能与目录隔离通过，交互证据缺失，记为部分通过（`TESTING.md` §5.13）。
+记录（2026-12-04，1.0.1）：`ivtest` 已确认启用且不是 Administrators 组成员；以该用户令牌执行 `whoami` 得到 `XHEIHEIHEI\ivtest`。误用 Release 规范化文件名的本地不存在路径时 `msiexec` 返回 1619，未出现 `consent.exe`，该结果按路径错误记录，不当作 UAC 取消。改用本地正确 MSI 后观察到 `consent.exe`，退出码 0、耗时 18.05 s，装到 `C:\Program Files\Image Viewer`，主程序 1.0.1；HKLM ARP 1 条、ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、`InstallLocation=C:\Program Files\Image Viewer`；公共桌面与公共开始菜单快捷方式存在；从 `ivtest` 执行 `open` 退出码 0，进程路径为 Program Files；该用户已有 NSIS 用户副本时 MSI 仍未被带偏。该轮启动方式未记录，真实登录与 `CreateProcessWithLogonW` + `LoadUserProfile` 两种路径未能确认；安全桌面 UAC 文案与“取消后未安装”分支未捕获/未执行。结论：批准分支、功能与目录隔离通过，取消分支和 UAC 文案缺失，记为部分通过（`TESTING.md` §5.13）。
 
 ### K4 目录被占用
 
@@ -702,7 +702,7 @@ Start-MpScan -ScanType CustomScan -ScanPath "D:\Projects\MicroToolsLab\image-vie
 | D | 同版本覆盖 | 通过 | `TESTING.md` §5.4 |
 | E | 升级（1.0.1） | 通过 | 1.0.1 覆盖 1.0.0：ARP 一条、版本 1.0.1、无并存；随后卸载 1.0.1 清理干净（`TESTING.md` §5.6 升级段） |
 | F | 卸载 | 通过 | NSIS 交互/静默 §5.2、§5.5；MSI §5.6 |
-| F5 | 卸载时应用在运行 | 部分通过 | 卸载可完成且无半删目录（§5.12）；交互提示、按钮及进程退出时点未捕获 |
+| F5 | 卸载时应用在运行 | 部分通过 | 两轮复跑；无单独运行中警告，确认页/进度页文案与按钮已读取，第一轮进程 1→0、卸载器退出码 0，卸载后无半删目录（§5.12）；精确点击时刻与有效截图未采集 |
 | G | MSI 安装/卸载/修复 | 通过 | 安装、卸载、修复均实测（§5.6）；修复含缺失文件补回实验 |
 | I | NSIS 与 MSI 共存 | 通过（1.0.1，2026-12-04） | 修复前 1.0.0：A 轮 MSI 继承 `InstallDir`、卸载 NSIS 连带删主程序（§5.8）；B 轮真并存（§5.9）。1.0.1 复测：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 主程序哈希不变、`open` 走 Program Files；B 轮交叉卸载无连带删除；清场干净（§5.10）。B 轮可选维护安装因 UAC 取消未执行 |
 | J | 启动方式与关联 | 未执行 | — |
