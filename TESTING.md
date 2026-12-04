@@ -754,7 +754,7 @@ CACHE_BYTES=28795606
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
 5. **权限拒绝只有一次手工记录**，无自动化用例。
 6. **依赖树"无 tauri"已由 CI 实际验证。** 2026-12-04 首次 GitHub Actions 运行的 `rust` job 成功，日志明确输出无 tauri。
-7. **版本一致性已由 CI 实际验证。** 同日 `versions` job 成功，输出 `OK: 4 declarations agree on 1.0.0.`；脚本本地的一致 / 不一致输入测试仍保留。
+7. **版本一致性已由 CI 实际验证。** 2026-12-04 首次运行的 `versions` job 输出 `OK: 4 declarations agree on 1.0.0.`；1.0.1 提交后 run #8 的 `versions` job 同样成功（四处一致 1.0.1）。脚本本地的一致 / 不一致输入测试仍保留。
 8. **性能只覆盖单机一次结果**，未做冷缓存、跨设备或长时间稳定性测试。
 9. **`std::path::absolute` 与 `canonicalize` 的差异**（大小写、短名、verbatim 前缀）未在打包环境验证。
 10. **macOS** 未实现，也未测试。
@@ -773,8 +773,9 @@ CACHE_BYTES=28795606
 | [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301) | `d530a0a` | 记录 run #2 的文档提交后 | 三个 job 再次全绿 |
 | [run #4](https://github.com/firehuzi/image-viewer/actions/runs/47282035215) | `be573e0` | 记录 run #3 的文档提交后 | 三个 job 再次全绿 |
 | [run #6](https://github.com/firehuzi/image-viewer/actions/runs/47285717727) | `27dcc2d` | 新增 Skill 契约自检脚本 + 文档 | 三个 job 再次全绿 |
+| [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) | `4178eb1` | 1.0.1 构建、WiX 模板、SHA256SUMS.txt 与文档 | `rust` / `frontend` / `versions` 全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5 未登记）；含代码或脚本的提交仍按实际结果登记，最后一条为 run #6（`27dcc2d`）。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7 未登记）；含代码或脚本的提交按实际结果登记，最后一条为 run #8（`4178eb1`，1.0.1 构建）。
 
 ### 9.2 Agent Skill 真实调用（2026-12-04）
 
@@ -831,4 +832,4 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
 | 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
 | 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 五次已登记 Actions 运行：run #1–#4、#6；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 六次已登记 Actions 运行：run #1–#4、#6、#8；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记） |

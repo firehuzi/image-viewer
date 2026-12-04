@@ -15,7 +15,7 @@
 2. **共存修复已构建，并在 1.0.1 上通过 A/B 复测。** 先 NSIS 后 MSI 时 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后 MSI 主程序哈希不变、`open` 走 `PROGRAMFILES`；先 MSI 后 NSIS 时两份真并存、交叉卸载无连带删除（`TESTING.md` §5.10）。
 3. **全套测试已在 1.0.1 构建后重跑**：`cargo test` 93/93、`npm run test` 44/44、parity 3/3、`verify-skill.ps1` 78/78；`SHA256SUMS.txt` 四条哈希与产物一致。
 4. **机器当前干净**：三处安装目录不存在、ARP 0 条、`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在、快捷方式 0、进程 0；缓存保留 6,065 文件 / 28,795,606 B。
-5. **工作区改动与 `SHA256SUMS.txt` 未提交**，且这批改动含代码与脚本（版本号、`cli.rs` 测试、`verify-skill.ps1`、`wix/main.wxs`、`tauri.conf.json`），提交后触发的 CI 运行必须按实际结果登记。
+5. **已提交并推送 `4178eb1`，工作区干净；CI run #8 三个 job 全绿。** 该提交含版本号、`cli.rs` 测试、`verify-skill.ps1`、`wix/main.wxs`、`tauri.conf.json`、`SHA256SUMS.txt` 与全部文档回写。
 
 ---
 
@@ -31,15 +31,13 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 ## 1. 当前状态
 
-- **交接基线：** HEAD 为 `5bae8c6 Record real Agent skill invocation`（在 `27dcc2d` 之后），已推送 `origin/main`（`https://github.com/firehuzi/image-viewer`，私有）。
-- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）。
-- **工作区（交接时未提交，均未提交过）：**
-  - 文档：`HANDOFF.md`、`TESTING.md`、`README.md`、`REPORT_V1.0.md`、`SECURITY.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`（修改）、`docs/ACCEPTANCE_INSTALL.md`（修改，含 §9 全部改写）、`docs/SPEC_V1.1.md`（新增 §2.1）。
-  - 新增：`scripts/release-hashes.ps1`（首次运行修过 PS 5.1 绝对路径 bug，§5.7）、`apps/desktop/src-tauri/wix/main.wxs`（自定义 WiX 模板，SPEC §2.1）。
-  - 代码/配置：`Cargo.toml`、`apps/desktop/package.json`、`apps/desktop/package-lock.json`、`apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/src-tauri/Cargo.toml`（四处版本升 1.0.1 + `wix.template`）、`crates/cli/tests/cli.rs`（版本断言改 `CARGO_PKG_VERSION`）、`apps/desktop/src/App.tsx`（版本占位）、`scripts/verify-skill.ps1`（期望版本改读 `tauri.conf.json`）。
-  - 两个 `Cargo.lock` 已随 1.0.1 构建回写为 1.0.1；`SHA256SUMS.txt` 已生成但未提交。
-  - 新会话先跑 `git status`；这批改动含代码与脚本，按 CI 规则需登记新运行。
-- **CI 规则：** 纯文档提交触发的新运行不逐条登记（run #5 未登记）；含代码或脚本的提交按实际结果登记，最后一条为 run #6。登记表见 `TESTING.md` §9.1。
+- **交接基线：** 上一代码/CI 提交为 `4178eb1 Build 1.0.1 and verify NSIS/MSI coexistence fix`，已推送 `origin/main`（`https://github.com/firehuzi/image-viewer`，私有）；本文记录提交后 HEAD 再前进一笔。
+- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）→ `4178eb1`（1.0.1 构建、WiX 模板、`SHA256SUMS.txt` 与文档）。
+- **`4178eb1` 的内容：**
+  - 文档：`HANDOFF.md`、`TESTING.md`、`README.md`、`REPORT_V1.0.md`、`SECURITY.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`docs/ACCEPTANCE_INSTALL.md`、`docs/SPEC_V1.1.md`（§2.1）。
+  - 新增：`scripts/release-hashes.ps1`、`apps/desktop/src-tauri/wix/main.wxs`、`SHA256SUMS.txt`。
+  - 代码/配置：四处版本 1.0.1、两个 `Cargo.lock`、`tauri.conf.json` 的 `wix.template`、`crates/cli/tests/cli.rs`、`apps/desktop/src/App.tsx`、`scripts/verify-skill.ps1`、`tool.json`（1.0.1 / released）。
+- **CI 规则：** 纯文档提交触发的新运行不逐条登记（run #5、#7 未登记）；含代码或脚本的提交按实际结果登记，最后一条为 run #8（`4178eb1`）。登记表见 `TESTING.md` §9.1。
 
 | 运行 | 提交 | 结果 |
 | --- | --- | --- |
@@ -48,6 +46,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 | [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301) | `d530a0a` | 全绿 |
 | [run #4](https://github.com/firehuzi/image-viewer/actions/runs/47282035215) | `be573e0` | 全绿 |
 | [run #6](https://github.com/firehuzi/image-viewer/actions/runs/47285717727) | `27dcc2d` | 全绿 |
+| [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) | `4178eb1` | 全绿 |
 
 ---
 
@@ -199,7 +198,7 @@ cargo test --lib
 | 版本 | 1.0.1（代码与产物） | 四处声明 + 两个 `Cargo.lock` + `tool.json` 一致；`check-versions` 通过 |
 | Skill 契约自检 | 78/78 | 2026-12-04 宿主机，`scripts/verify-skill.ps1` |
 | Skill 真实调用 | 通过 | Codex，2026-12-04；145 张 → 表内 144，原目录 149 文件未变（`TESTING.md` §9.2） |
-| CI（GitHub Actions） | 通过（历史） | run #1–#4、#6，见 `TESTING.md` §9.1；本批提交后的新运行待登记 |
+| CI（GitHub Actions） | 通过 | run #1–#4、#6、#8（`4178eb1`）均全绿，见 `TESTING.md` §9.1 |
 
 打包产物（2026-12-04 1.0.1 构建，哈希见 `SHA256SUMS.txt` 与 `TESTING.md` §2.1；1.0.0 旧包仍在 bundle 目录，仅作历史）：
 
@@ -398,10 +397,10 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 ## 12. 新会话开场
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）与 `docs/ACCEPTANCE_INSTALL.md`；安装验收的实测细节在 `TESTING.md` §5.2–§5.10。
-2. 先跑 `git status`：HEAD 应为 `5bae8c6`；工作区有大量未提交改动，包括本次 1.0.1 构建/复测结果与未跟踪的 `SHA256SUMS.txt`（文档、`scripts/release-hashes.ps1`、`apps/desktop/src-tauri/wix/main.wxs`，以及四处版本、`tauri.conf.json`、`cli.rs`、`verify-skill.ps1`、`App.tsx` 等）。确认后由用户提交；这批改动含代码与脚本，提交后触发的 CI 运行需要登记（见 `TESTING.md` §9.1）。
-3. 基线（均为 1.0.1 构建后）：`cargo test` 93、`npm run test` 44、`cd src-tauri && cargo test --lib` 3、`verify-skill.ps1` 78/78（2026-12-04 宿主机）；CI run #1–#4、#6 为历史全绿，本批提交后的运行待登记；Skill 真实 Codex 调用通过（`TESTING.md` §9.2）。
+2. 先跑 `git status`：上一代码/CI 基线为 `4178eb1`，工作区应干净；本文记录提交后 HEAD 再前进一笔。`4178eb1` 包含 1.0.1 构建结果、`wix/main.wxs`、`SHA256SUMS.txt` 与交接文档回写，已推送 `origin/main`，CI run #8 全绿（`TESTING.md` §9.1）。
+3. 基线（均为 1.0.1 构建后）：`cargo test` 93、`npm run test` 44、`cd src-tauri && cargo test --lib` 3、`verify-skill.ps1` 78/78（2026-12-04 宿主机）；CI run #1–#4、#6、#8 全绿（#8 为 `4178eb1` 的 1.0.1 提交）；Skill 真实 Codex 调用通过（`TESTING.md` §9.2）。
 4. 机器状态（截至 2026-12-04 1.0.1 A/B 复测清场）：**干净。** 三处目录均不存在，ARP 0 条，`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在，快捷方式 0，进程 0；缓存保留 6,065 文件 / 28,795,606 B。仍先 `Test-Path` 三处目录与键确认。产物：NSIS / MSI / 桌面 exe / CLI 均为 1.0.1，哈希见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`；1.0.0 旧包仍在 bundle 目录但仅作历史。
-5. 下一步优先级：提交并登记 CI > SmartScreen / UAC 观察 > 应用运行中卸载 > `/D`（建议跳过并写原因）。B 轮可选的"残键下维护安装"因 UAC 取消未执行；共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。代码签名已决定暂缓（成本，§8.1）。
+5. 下一步优先级：SmartScreen / UAC 观察 > 应用运行中卸载 > `/D`（建议跳过并写原因）。B 轮可选的"残键下维护安装"因 UAC 取消未执行；共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。代码签名已决定暂缓（成本，§8.1）。
 6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
 7. 用户负责在 Windows 上跑 cargo / npm / 安装包 / PowerShell；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
 8. 沙箱跑 `git status` 会在 `.git/index.lock` 留锁且 `rm` 被拒；先 `allow_cowork_file_delete`，再删锁，否则宿主机 git 会被锁住。
