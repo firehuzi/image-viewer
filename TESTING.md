@@ -247,7 +247,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 - 版本：`image-viewer --version` 与安装版 exe 的 `ProductVersion` 均为 `1.0.0`（版本数字为 2026-12-03 快照，后续 1.0.1 补测见 §5.11）。
 - SmartScreen、UAC 与安装向导已在 1.0.1 上补测（§5.11）：首次运行安装包有 SmartScreen，无 UAC，默认路径与立即启动项符合预期，同哈希第二次运行无 SmartScreen。应用运行中卸载已在 1.0.1 上复跑两轮（§5.12）：未出现单独的“应用正在运行”警告，普通确认页与进度页的文案和按钮已读取，第一轮进程日志记录应用在卸载事务中 1→0、卸载器退出码 0；精确点击时刻和有效对话框截图未保留。`/D` 自定义目录已决定跳过（非产品契约，理由见 `docs/ACCEPTANCE_INSTALL.md` §C3）。开始菜单快捷方式、MSI 安装目录写权限、MSI 修复与升级已在 §5.3 / §5.6 实测；共存 A/B 轮见 §5.8–§5.9（修复前 1.0.0 包），修复版 1.0.1 复测见 §5.10。
 
-上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载两轮复跑已记录（§5.10–§5.12）；多用户验证（标准用户、中文用户名、K3）见 §5.13；K3 的交互证据（UAC 文案与取消分支）已决定跳过，跨用户卸载的 ARP 时点已补采样；M2/M4/M5 与 J1/J2 见 §5.14，M1 与 `/D` 记录为跳过。
+上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行完成（含跳过项）**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载两轮复跑已记录（§5.10–§5.12）；多用户验证（标准用户、中文用户名、K3）见 §5.13；K3 的交互证据（UAC 文案与取消分支）已决定跳过，跨用户卸载的 ARP 时点已补采样；M2/M4/M5 与 J1/J2 见 §5.14，M1 与 `/D` 记录为跳过。
 
 ### 5.2 NSIS 卸载实测（2026-12-04）
 
@@ -802,11 +802,11 @@ CACHE_BYTES=28795606
 
 “路径按原样保留”指安装包所在路径可正常传给安装器；NSIS 实际目标仍是 per-user 的 `%LOCALAPPDATA%\Image Viewer`，MSI 目标仍是 `C:\Program Files\Image Viewer`。
 
-**M4 断网安装：** 第一次尝试时 Tailscale 仍为 `Up`，不能证明完全离线，因此作废。第二次先将 WLAN 2 与 WSL 虚拟网卡设为 `Disabled`，并停止 Tailscale 服务；随后访问公开连通性地址超时，确认外网不可达。该状态下 NSIS 安装退出码 0、耗时 1.02 s；应用 0.29 s 启动，PID 87244，路径 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。机器已有 WebView2 `158.0.4370.33`。结束时 WLAN/WSL 恢复 `Up`，Tailscale 服务恢复 `Running`。
+**M4 断网安装：** 第一次尝试时 Tailscale 仍为 `Up`，不能证明完全离线，因此作废。第二次先将 WLAN 2 与 WSL 虚拟网卡设为 `Disabled`，并停止 Tailscale 服务；随后访问公开连通性地址超时，确认外网不可达。该状态下 NSIS 安装退出码 0、耗时 1.02 s；应用进程在 0.29 s 内出现，PID 87244，路径 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。这里只测到进程出现，没有测量窗口完成 WebView2 初始化并可交互的时间。机器已有 WebView2 `158.0.4370.33`。结束时 WLAN/WSL 恢复 `Up`，Tailscale 服务恢复 `Running`。
 
 **M5 安装中途取消：** 从干净状态交互启动安装器，进入第二页。页面标题为 `Choose Install Location`，正文说明安装到列出的目录，输入框为 `%LOCALAPPDATA%\Image Viewer`，按钮为 `Browse...`、`< Back`、`Next >`、`Cancel`；显示 `Space available: 72.4 GB`、`Space required: 10.6 MB`。点击 `Cancel` 后安装器退出；立即检查：安装目录不存在、HKCU/HKLM ARP 0、应用键不存在、应用进程 0。宽匹配快捷方式查询只命中四个既有桌面文档/图片文件，没有安装器快捷方式。随后 `/S` 重装退出码 0，主程序 1.0.1，桌面与开始菜单 `.lnk` 各 1。
 
-**J1 三种启动：** 从干净状态启动桌面快捷方式后进程数 1；再直接启动 exe，进程数仍 1；最后 CLI 对实际图片 `中文 名称 (1).png` 执行 `open`，返回 `status=success`、退出码 0，进程数仍 1。应用可访问性树显示选中并预览 `C:/Users/xheih/AppData/Local/Temp/image-viewer-smoke/中文 名称 (1).png`。执行包原命令传的是目录，CLI 按契约返回 `INVALID_ARGUMENT: path is not a regular file`；改用实际文件后通过。
+**J1 三种启动：** 从干净状态启动桌面快捷方式后进程数 1；再直接启动 exe，进程数仍 1；最后 CLI 对实际图片 `中文 名称 (1).png` 执行 `open`，返回 `status=success`、退出码 0，进程数仍 1。应用可访问性树显示选中并预览 `%TEMP%\image-viewer-smoke\中文 名称 (1).png`。执行包原命令传的是目录，CLI 按契约返回 `INVALID_ARGUMENT: path is not a regular file`；改用实际文件后通过。
 
 **J2 文件关联：** `assoc .jpg` 输出 `.jpg=jpegfile`；`ftype` 中无 `Image Viewer`；HKCU 与 HKLM 的 `Software\Classes` 均无 `Image Viewer` 项。在资源管理器双击 `中文 名称 (1).png`，由既有默认程序 `WPS图片` 打开，标题为 `中文 名称 (1).png  WPS图片`；Image Viewer 进程数保持 1，没有接管关联。
 
@@ -828,7 +828,7 @@ CACHE_BYTES=28795606
 | M4：断网前网卡列表 | WLAN 2、WSL、Tailscale 为 Up；以太网、蓝牙 Disconnected |
 | M4：断网后网卡状态 | WLAN 2、WSL Disabled；Tailscale 服务停止并从网卡列表消失；外网探测超时 |
 | M4：离线安装退出码 / 是否报错 | 0 / 未报错，耗时 1.02 s |
-| M4：应用是否启动、进程路径 | 是，0.29 s；`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe` |
+| M4：应用进程是否出现、进程路径 | 是，0.29 s 内出现；`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`；窗口可交互时间未测量 |
 | M4：恢复后网卡状态 | WLAN 2、WSL、Tailscale 均 Up；Tailscale 服务 Running |
 | J1：三种启动的进程数（1/1/1） | 1 / 1 / 1 |
 | J1：`open` 是否切到目标图、退出码 | 是，`status=success`，退出码 0 |
@@ -975,7 +975,7 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | K3 标准用户装 MSI | 跳过（交互证据不再补测）：批准分支已实测——装到 `C:\Program Files\Image Viewer`、HKLM ARP 1 条、未被 NSIS 用户副本带偏；UAC 文案与取消分支按 2026-12-04 决定不采集（§5.13） |
 | M1 磁盘空间不足 | 跳过：人为占满系统盘风险高于收益；安装器不预检空间，包体约 3.8 MB（§5.14） |
 | M2 包路径含中文/空格 | 通过（§5.14）：NSIS 与 MSI 安装/卸载退出码均 0，版本 1.0.1，安装目标不变 |
-| M4 断网安装 | 通过（§5.14）：WLAN/WSL 禁用、Tailscale 停止且外网探测超时；NSIS 安装 0，应用正常启动，网络随后恢复 |
+| M4 断网安装 | 通过（§5.14）：WLAN/WSL 禁用、Tailscale 停止且外网探测超时；NSIS 安装 0，应用进程在 0.29 s 内出现（窗口可交互时间未测量），网络随后恢复 |
 | M5 安装中途取消 | 通过（§5.14）：第二页 Cancel 后无目录/ARP/键/进程残留；重装 0 |
 | J1 三种启动方式 | 通过（§5.14）：桌面快捷方式 / 直接 exe / CLI `open`，进程数 1/1/1，`open` 成功切图 |
 | J2 文件关联 | 通过（§5.14）：`.jpg=jpegfile`，无 Image Viewer Classes，双击由 WPS 图片打开 |

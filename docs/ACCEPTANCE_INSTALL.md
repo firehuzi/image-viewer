@@ -696,7 +696,7 @@ Start-MpScan -ScanType CustomScan -ScanPath "D:\Projects\MicroToolsLab\image-vie
 
 - **M1：跳过。** 人为占满系统盘风险高于收益；安装器不预检空间，包体约 3.8 MB。
 - **M2：通过。** 包路径 `C:\Users\Public\安装 测试` 同时含中文和空格；NSIS/MSI 安装与卸载退出码均为 0，版本 1.0.1，安装目标仍分别为用户目录和 Program Files。
-- **M4：通过。** WLAN/WSL 禁用、Tailscale 停止后外网探测超时；NSIS 安装退出码 0、耗时 1.02 s，应用 0.29 s 启动；随后网络与 Tailscale 恢复。
+- **M4：通过。** WLAN/WSL 禁用、Tailscale 停止后外网探测超时；NSIS 安装退出码 0、耗时 1.02 s，应用进程在 0.29 s 内出现；窗口可交互时间未测量，随后网络与 Tailscale 恢复。
 - **M5：通过。** 第二页 `Choose Install Location` 上点击 `Cancel` 后，目录、ARP、应用键和进程均无残留；随后重装退出码 0。
 
 ---
@@ -723,9 +723,9 @@ Start-MpScan -ScanType CustomScan -ScanPath "D:\Projects\MicroToolsLab\image-vie
 | M | 异常与边界 | 通过（M1 跳过） | M2/M4/M5 于 §5.14 实测通过；M3 于 §5.13 通过；M1 因人为占满系统盘风险跳过 |
 | M1 | 磁盘空间不足 | 跳过 | 风险高于收益；安装器不预检空间，包体约 3.8 MB（§5.14） |
 | M2 | 包路径含中文/空格 | 通过 | NSIS/MSI 安装与卸载退出码均 0，版本 1.0.1，安装目标正确（§5.14） |
-| M4 | 断网安装 | 通过 | 完全离线状态安装退出码 0，应用正常启动；网络与 Tailscale 已恢复（§5.14） |
-| M5 | 安装中途取消 | 通过 | Cancel 后无目录/ARP/键/进程残留，重装退出码 0（§5.14） |
 | M3 | 用户名含中文 | 通过 | `测试用户` 下 NSIS per-user 安装、快捷方式与 `open` 正常（§5.13） |
+| M4 | 断网安装 | 通过 | 完全离线状态安装退出码 0，应用进程在 0.29 s 内出现（窗口可交互时间未测量）；网络与 Tailscale 已恢复（§5.14） |
+| M5 | 安装中途取消 | 通过 | Cancel 后无目录/ARP/键/进程残留，重装退出码 0（§5.14） |
 
 ### N2 回写文档
 
