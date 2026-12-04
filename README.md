@@ -42,24 +42,27 @@ JPEG / JPG、PNG、WebP、GIF（仅首帧，`animated` 字段标注 GIF 与 WebP
 
 ### 安装包
 
-**1.0.1 安装包已于 2026-12-04 构建，并已在本机完成 NSIS 的安装与卸载、MSI 的安装、卸载、修复与升级、共存 A/B 复测、启动与 `open` 回归。** 当前产物：
+从 [GitHub Releases v1.0.1](https://github.com/firehuzi/image-viewer/releases/tag/v1.0.1) 下载：
 
-```text
-apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe   2,552,728 B
-apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi    3,776,512 B
-```
+| 资产 | 用途 |
+| --- | --- |
+| [Image Viewer 1.0.1 NSIS 安装包](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image%20Viewer_1.0.1_x64-setup.exe) | 按当前用户安装，日常使用优先选择 |
+| [Image Viewer 1.0.1 MSI](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image%20Viewer_1.0.1_x64_en-US.msi) | 按机器安装，需要管理员权限 |
+| [独立 CLI `image-viewer.exe`](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/image-viewer.exe) | 不包含在桌面安装包内，需单独放入 `PATH` |
+| [Agent Skill](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/image-viewer-skill-1.0.1.zip) | 解压到 Agent 的 skills 目录 |
+| [SHA-256 清单](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/SHA256SUMS.txt) | 校验构建产物 |
 
 NSIS 安装包按 per-user 安装，本机实测位置是 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。CLI `open` 的定位候选已按这个实际文件名修正，同时保留 `Image Viewer.exe` 与 `%LOCALAPPDATA%\Programs\Image Viewer\` 作为兼容回退。回归结果：应用未运行时 `open` 冷启动 0→1；应用已运行时第二个实例转发后进程数仍为 1；CLI 与安装版版本均为 1.0.1。
 
 **1.0.1 已修复两包共存时的安装目录继承问题。** 1.0.0 时期实测：先装 NSIS 再装 MSI 时，MSI 会继承 NSIS 写入的用户目录、两包共用文件，卸载 NSIS 会连带删除 MSI 主程序（`TESTING.md` §5.8）。1.0.1 改用自定义 WiX 模板，不再读取 NSIS 的安装目录；复测确认先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不影响 MSI 主程序，先 MSI 后 NSIS 也互不连带（§5.10）。
 
-独立 CLI 可执行文件不包含在安装包内，需单独构建与分发：
+独立 CLI 可执行文件不包含在安装包内。Release 中提供预构建版本，也可从源码构建：
 
 ```text
 target\release\image-viewer.exe   2,354,688 B
 ```
 
-以上为 2026-12-04 的 1.0.1 构建结果，四条哈希见 `SHA256SUMS.txt` 与 `TESTING.md` §2.1。2026-12-03 的 1.0.0 包仍留在 bundle 目录，仅作历史记录。
+以上为 2026-12-04 的 1.0.1 构建结果，哈希见 Release 中的 `SHA256SUMS.txt` 与 `TESTING.md` §2.1。2026-12-03 的 1.0.0 包仅作历史记录。
 
 安装包未签名（2026-12-04 决定暂缓，理由见 `HANDOFF.md` §8.1），Windows SmartScreen 可能提示"未知发布者"。每个发布用 `powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1` 生成 `SHA256SUMS.txt`；下载后用 `Get-FileHash <文件> -Algorithm SHA256` 对照。
 
@@ -95,7 +98,7 @@ npm run tauri dev
 
 ### 发布
 
-发布物包括：桌面安装包（NSIS / MSI）、独立 CLI exe、`skills/image-viewer/` 目录。安装包通过 `npm run tauri build` 生成；CLI 通过 `cargo build --release` 生成；Skill 目录直接随交付物分发。
+发布物包括：桌面安装包（NSIS / MSI）、独立 CLI exe、`skills/image-viewer/` 目录与 Skill 压缩包。安装包通过 `npm run tauri build` 生成；CLI 通过 `cargo build --release` 生成；Skill 目录打包为 `image-viewer-skill-1.0.1.zip` 随 Release 分发。
 
 版本号（当前 1.0.1，2026-12-04 由 1.0.0 升版）同时写在四处：
 
@@ -215,6 +218,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 | [SECURITY.md](SECURITY.md) | 只读原则、路径与链接、解码限制、缓存、桌面攻击面 |
 | [TESTING.md](TESTING.md) | 测试环境、用例、实测结果、手工清单、已知缺口 |
 | [REPORT_V1.0.md](REPORT_V1.0.md) | 交付报告：交付物、依赖、测试、性能、安装包、四分法问题清单 |
+| [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) | 1.0.1 下载资产、哈希、Skill 安装与已知限制 |
 | [docs/SPEC_V1.1.md](docs/SPEC_V1.1.md) | 产品规格与开发任务书（唯一实现依据） |
 
 ---
@@ -225,7 +229,7 @@ V1.0 不做图片旋转、主题切换、EXIF 解析、多级目录树、桌面�
 
 `thumbnails` 默认写入用户缓存，批量生成会填充 1 GiB LRU；需要干净输出时使用 `--no-cache`。预览通过全量字节的 data URL 传给 WebView，在大图（但在解码限制内）时 IPC 偏重。
 
-产品线目录用的 `tool.json` 已更新为 `1.0.1 / released`；`repo` 字段指向私有仓库 `https://github.com/firehuzi/image-viewer`。
+产品线目录用的 `tool.json` 已更新为 `1.0.1 / released`；`repo` 字段指向公开仓库 `https://github.com/firehuzi/image-viewer`。
 
 ---
 

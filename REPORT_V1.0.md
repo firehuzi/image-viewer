@@ -13,7 +13,7 @@
 
 V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成；1.0.1 安装包已在本机完成安装、卸载、修复、升级与共存 A/B 复测，CLI 与安装版版本一致为 1.0.1。`open` 的桌面 exe 定位按实际安装结果修正后通过冷启动与单实例转发。
 
-共存问题已在 1.0.1 上修复并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改变 MSI 主程序哈希；先 MSI 后 NSIS 时交叉卸载无连带删除（`TESTING.md` §5.10；修复前 1.0.0 的两轮见 §5.8–§5.9）。安装包未签名（2026-12-04 决定暂缓，发布附 `SHA256SUMS.txt`）。GitHub 私有仓库已建立，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；1.0.1 提交 `4178eb1` 触发的 [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) 同样三个 job 全绿。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.1 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
+共存问题已在 1.0.1 上修复并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改变 MSI 主程序哈希；先 MSI 后 NSIS 时交叉卸载无连带删除（`TESTING.md` §5.10；修复前 1.0.0 的两轮见 §5.8–§5.9）。安装包未签名（2026-12-04 决定暂缓，发布附 `SHA256SUMS.txt`）。GitHub 仓库已建立并转为公开，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；1.0.1 提交 `4178eb1` 触发的 [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) 同样三个 job 全绿。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.1 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
 
 | 交付门槛 | 结果 |
 | --- | --- |
@@ -263,7 +263,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - LICENSE（MIT，Copyright (c) 2026 刃研社）。
 - `tool.json` 更新为 `1.0.1 / released`，`entry.desktop` 为 `image-viewer-desktop.exe`。
 - `scripts/check-versions.mjs`：四处版本一致性校验，本地跑通（一致与不一致两种输入）。
-- GitHub 私有仓库 `https://github.com/firehuzi/image-viewer` 已建立并推送 `main`；CI 多轮全绿（run #1–#4、#6、#8，见 `TESTING.md` §9.1）。
+- GitHub 公开仓库 `https://github.com/firehuzi/image-viewer` 已建立并推送 `main`；CI 多轮全绿（最近登记 run #11，见 `TESTING.md` §9.1）。
 - Agent Skill：契约自检 78/78；Codex 真实调用通过原图未变（2026-12-04）。
 
 ### 部分完成
@@ -292,7 +292,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 
 ## 12. 后续建议
 
-1. git / GitHub 准备工作已完成：私有仓库已创建、`tool.json.repo` 已填写，首次 CI 的 `rust` / `frontend` / `versions` 三个任务均通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；后续推送继续以 Actions 结果为准。
+1. git / GitHub 准备工作已完成：GitHub 仓库已创建并转为公开、`tool.json.repo` 已填写，首次 CI 的 `rust` / `frontend` / `versions` 三个任务均通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；后续推送继续以 Actions 结果为准。
 2. Skill 已完成一次真实调用（scan / contact-sheet）；如需更完整覆盖，可补 `find` / `thumbnails` 与异常路径的真实调用记录。
 3. 补 SmartScreen 观察。共存问题已在 1.0.1 修复并复跑 A/B 通过（`TESTING.md` §5.10）：先 NSIS 后 MSI 时 MSI 仍装到 Program Files、卸载 NSIS 不动 MSI 主程序；修复前 1.0.0 的顺序风险见 §5.8–§5.9。签名已暂缓（证书成本），如日后分发规模上来再评估。
 4. 若后续再出现内存增长，做 WebView2 heap snapshot；预览的大文件 IPC 可考虑改 asset 协议。

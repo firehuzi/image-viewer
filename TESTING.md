@@ -803,7 +803,7 @@ CACHE_BYTES=28795606
 
 ### 9.1 GitHub Actions 运行记录
 
-仓库为私有仓库（`https://github.com/firehuzi/image-viewer`），以下链接需要 GitHub 登录才能打开。
+仓库为公开仓库（`https://github.com/firehuzi/image-viewer`），以下链接无需 GitHub 登录即可打开。
 
 | 运行 | 提交 | 范围 | 结果 |
 | --- | --- | --- | --- |
