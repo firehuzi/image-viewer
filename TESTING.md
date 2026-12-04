@@ -8,6 +8,8 @@
 
 2026-12-04 1.0.1 复测补记：用户在宿主机重建 1.0.1 的 NSIS、MSI 与 CLI，并重跑全部套件——`cargo test` 93/93、`npm run test` 44/44、`cargo test --lib` 3/3、`verify-skill.ps1` 78/78、`check-versions` 四处一致 1.0.1。修复版共存 A/B 两轮均通过，记录见 §5.10；产物哈希见 §2.1。
 
+2026-12-04 1.0.1 交互安装补测：首次双击未签名 NSIS 包触发 SmartScreen，选择运行后继续；未弹 UAC，默认安装到 `%LOCALAPPDATA%\Image Viewer`，完成页可直接启动。同哈希第二次运行不再弹 SmartScreen。记录见 §5.11。
+
 ---
 
 ## 1. 测试环境（2026-12-03）
@@ -240,10 +242,10 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 - 改动后重新 `cargo test`：当时 90 通过；`cargo build --release` 成功。
 - 冷启动：应用未运行时 `image-viewer open png-05-1920x1080.png` → JSON `status=success`，进程数 0→1。
 - 单实例转发：应用已运行时再 `open jpg-00.jpg` → JSON `status=success`，进程数仍为 1。
-- 版本：`image-viewer --version` 与安装版 exe 的 `ProductVersion` 均为 `1.0.0`。
-- 未测试：SmartScreen 提示、`/D` 自定义目录、应用运行中卸载。开始菜单快捷方式、MSI 安装目录写权限、MSI 修复与升级已在 §5.3 / §5.6 实测；共存 A/B 轮见 §5.8–§5.9（修复前 1.0.0 包），修复版 1.0.1 复测见 §5.10。
+- 版本：`image-viewer --version` 与安装版 exe 的 `ProductVersion` 均为 `1.0.0`（版本数字为 2026-12-03 快照，后续 1.0.1 补测见 §5.11）。
+- SmartScreen、UAC 与安装向导已在 1.0.1 上补测（§5.11）：首次运行安装包有 SmartScreen，无 UAC，默认路径与立即启动项符合预期，同哈希第二次运行无 SmartScreen。应用运行中卸载的结果见 §5.12（交互提示与进程退出时点未捕获）。`/D` 自定义目录已决定跳过（非产品契约，理由见 `docs/ACCEPTANCE_INSTALL.md` §C3）。开始菜单快捷方式、MSI 安装目录写权限、MSI 修复与升级已在 §5.3 / §5.6 实测；共存 A/B 轮见 §5.8–§5.9（修复前 1.0.0 包），修复版 1.0.1 复测见 §5.10。
 
-上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B 复测通过（§5.10）；剩 SmartScreen 与 `/D` 等记录项。
+上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载结果已记录（§5.10–§5.12）；剩多用户验证、F5 交互细节补捕与 `/D` 等记录项。
 
 ### 5.2 NSIS 卸载实测（2026-12-04）
 
@@ -353,7 +355,7 @@ $p = Start-Process -FilePath "...\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe" 
 
 结果：退出码 0；3 秒后进程数 1 → 0（**静默模式直接结束运行中的实例，没有交互提示**）；`uninstall.exe` 写时间更新为 16:01:13；桌面 exe 仍为包内时间 12-03 18:26:48。这与交互模式"提示并等待用户确认"不同，属静默安装的既有行为，记录在案。
 
-未覆盖：`/D` 自定义目录（§C3）；静默安装是否出现任何 UI（`/S` 下未目测到窗口）。
+未覆盖：`/D` 自定义目录（§C3，已决定跳过）；静默安装是否出现任何 UI（`/S` 下未目测到窗口）。
 
 ### 5.6 MSI 安装、卸载、修复与升级实测（2026-12-04）
 
@@ -696,7 +698,44 @@ CACHE_BYTES=28795606
 
 **判定：** 满足 `docs/ACCEPTANCE_INSTALL.md` §9 I4 第 5 条——先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改 MSI 主程序哈希、`open` 走 `PROGRAMFILES`。共存修复在 1.0.1 构建上通过 A/B 两轮复测（单用户账号）。
 
-**未执行：** B 轮可选的"残键下维护安装"一次因 UAC 取消未执行，不影响 A/B 核心判定；SmartScreen / UAC / 向导页观察、应用运行中卸载、`/D` 自定义目录、多用户验证仍未做。
+**未执行：** B 轮可选的"残键下维护安装"一次因 UAC 取消未执行，不影响 A/B 核心判定；SmartScreen / UAC / 向导页观察已在 1.0.1 上补测（§5.11），应用运行中卸载结果见 §5.12，多用户验证仍未做；`/D` 自定义目录已决定跳过（`docs/ACCEPTANCE_INSTALL.md` §C3）。
+
+### 5.11 NSIS 交互安装：SmartScreen / UAC / 向导（1.0.1，2026-12-04）
+
+**被测包：** `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe`，2,552,728 B，SHA-256 `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd`，`Get-AuthenticodeSignature` 为 `NotSigned`，与 §2.1 一致。
+
+**操作：** 在资源管理器双击安装包，按安装向导完成安装；安装后从完成页启动应用。随后再次双击同一个、哈希未变的安装包。
+
+**实际结果：**
+
+- 首次双击出现 Windows SmartScreen 提示；执行人查看提示并点击继续运行，安装器随后正常启动。
+- 安装过程未弹 UAC。该包按 per-user 安装，与 `docs\ACCEPTANCE_INSTALL.md` §B2 的预期一致。
+- 默认安装位置为 `C:\Users\xheih\AppData\Local\Image Viewer`。向导允许修改目录；完成页提供立即启动选项，应用已启动。
+- 同哈希第二次双击未再出现 SmartScreen，安装器直接启动。
+- 安装完成后目录内为 `image-viewer-desktop.exe` 11,162,112 B 与 `uninstall.exe` 80,934 B；主程序 `ProductVersion` / `FileVersion` 均为 `1.0.1`。
+- ARP 只有一条 Image Viewer 记录：版本 `1.0.1`，`InstallLocation` 为 `"C:\Users\xheih\AppData\Local\Image Viewer"`，卸载命令指向该目录的 `uninstall.exe`。桌面和当前用户开始菜单快捷方式均存在。
+
+**判定：** SmartScreen、UAC、默认路径、目录可修改、完成页启动、安装产物、版本与 ARP 均符合验收口径。安装耗时、SmartScreen 提示原文和向导页数未逐项记录，不据此补写。
+
+**同日后续：** 应用运行中卸载结果见 §5.12。
+
+### 5.12 NSIS 应用运行中卸载（1.0.1，2026-12-04）
+
+**前置：** Windows 11 单用户环境；1.0.1 NSIS 交互安装完成，`image-viewer-desktop.exe` 正在运行（PID 71500，启动时间 18:53:28），卸载前进程数 1。
+
+**操作：** 启动 `%LOCALAPPDATA%\Image Viewer\uninstall.exe`。短暂观察到 NSIS 临时卸载进程 `Un.exe`（窗口标题 `Image Viewer Uninstall`）。随后 Computer Use 被 Escape 停止，未捕获卸载提示的原文、按钮与点击顺序，也未记录应用进程究竟在确认前还是确认后消失。
+
+**卸载后结果：**
+
+- `image-viewer-desktop.exe` 进程数 0；无 `Un.exe` 或残留安装进程。
+- `%LOCALAPPDATA%\Image Viewer` 整个目录不存在，没有半删目录或残留主程序。
+- ARP 0 条（HKCU、HKLM 与 WOW6432Node 均无 Image Viewer 条目）。
+- 桌面与当前用户开始菜单的 Image Viewer 快捷方式均为 0。
+- `image-viewer open png-05-1920x1080.png` 返回 `status=error`、`APP_NOT_FOUND`、退出码 2。
+- 缓存目录 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs` 保留：6,080 文件 / 28,957,450 B。
+- `HKCU\Software\Micro Tools Lab\Image Viewer` 仍存在：`(default)=C:\Users\xheih\AppData\Local\Image Viewer`，`Installer Language=1033`。
+
+**判定：部分通过。** 应用运行中启动卸载器后卸载能够完成，目录、ARP、快捷方式与进程均清理，未留下半删目录；失败点为交互证据不完整——提示文案、按钮、点击项及进程退出时序没有记录。若要把 F5 记为完整通过，需重装 1.0.1 后再跑一次并补捕这些细节。
 
 ---
 
@@ -748,7 +787,7 @@ CACHE_BYTES=28795606
 
 以下项目记录尚未完成的风险；原 CI 两个旧缺口已由首次运行解除，保留记录便于追溯：
 
-1. **NSIS 与 MSI 的安装、卸载、修复、升级均已实测；共存 A、B 两轮均已测。** 2026-12-04 实测：NSIS 交互卸载（§5.2）、静默安装 / 卸载（§5.5）、重装（§5.3）、同版本维护安装（§5.4）、MSI 安装 / 卸载 / 修复 / 升级（§5.6，修复含缺失文件补回实验，升级为 1.0.1 覆盖 1.0.0）。共存 A 轮（§5.8）：NSIS 在装时 MSI 继承其 `InstallDir` 写进同一用户目录；卸载 NSIS 连带删除 MSI 主程序，HKLM 登记仍在、`open` → `APP_NOT_FOUND`；`/fvomus` 可补回。共存 B 轮（§5.9）：干净环境先 MSI 后 NSIS 时两份真正并存，双向交叉卸载无连带删除；残键只影响全新安装，不迁移已装的 MSI。共同结果：安装目录、ARP、快捷方式清理，缓存保留。MSI 卸载后 `HKCU` 键与父键均不存在；NSIS 路径是否残留该键与键中剩余值有关（见第 13 条）。1.0.1 修复版已重建并复跑 A/B（§5.10）：先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希不变。仍缺：应用运行中卸载、SmartScreen 提示未记录。代码签名暂缓（成本决定，`HANDOFF.md` §8.1），发布附 `SHA256SUMS.txt`。
+1. **NSIS 与 MSI 的安装、卸载、修复、升级均已实测；共存 A、B 两轮均已测。** 2026-12-04 实测：NSIS 交互卸载（§5.2）、静默安装 / 卸载（§5.5）、重装（§5.3）、同版本维护安装（§5.4）、MSI 安装 / 卸载 / 修复 / 升级（§5.6，修复含缺失文件补回实验，升级为 1.0.1 覆盖 1.0.0）。共存 A 轮（§5.8）：NSIS 在装时 MSI 继承其 `InstallDir` 写进同一用户目录；卸载 NSIS 连带删除 MSI 主程序，HKLM 登记仍在、`open` → `APP_NOT_FOUND`；`/fvomus` 可补回。共存 B 轮（§5.9）：干净环境先 MSI 后 NSIS 时两份真正并存，双向交叉卸载无连带删除；残键只影响全新安装，不迁移已装的 MSI。共同结果：安装目录、ARP、快捷方式清理，缓存保留。MSI 卸载后 `HKCU` 键与父键均不存在；NSIS 路径是否残留该键与键中剩余值有关（见第 13 条）。1.0.1 修复版已重建并复跑 A/B（§5.10）：先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希不变。仍缺：运行中卸载的交互提示与进程退出时点（§5.12）、SmartScreen 提示原文（§5.11）。代码签名暂缓（成本决定，`HANDOFF.md` §8.1），发布附 `SHA256SUMS.txt`。
 2. **打包版内存只有单次观察。** 155 MB → 201 MB / 7 进程是目测级别的一次结果（未记录具体读数工具），没有 WebView2 heap snapshot，也没有重复测量。
 3. **Agent Skill 已完成真实 Agent 调用（2026-12-04）。** Codex 按 Skill 文档执行 `--version → scan → contact-sheet`，详见 §9.2；CLI 契约自检同日 78/78。
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
@@ -775,7 +814,7 @@ CACHE_BYTES=28795606
 | [run #6](https://github.com/firehuzi/image-viewer/actions/runs/47285717727) | `27dcc2d` | 新增 Skill 契约自检脚本 + 文档 | 三个 job 再次全绿 |
 | [run #8](https://github.com/firehuzi/image-viewer/actions/runs/47310637717) | `4178eb1` | 1.0.1 构建、WiX 模板、SHA256SUMS.txt 与文档 | `rust` / `frontend` / `versions` 全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7 未登记）；含代码或脚本的提交按实际结果登记，最后一条为 run #8（`4178eb1`，1.0.1 构建）。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7 未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记，最后一条为 run #8（`4178eb1`，1.0.1 构建）。
 
 ### 9.2 Agent Skill 真实调用（2026-12-04）
 
@@ -814,6 +853,7 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 权限拒绝 | 部分（一次手工记录，无自动化） |
 | 安装包构建（NSIS / MSI） | 通过（2026-12-04 重建 1.0.1；产物见 §2.1） |
 | NSIS 安装 / 启动 / `open` 回归 | 通过（2026-12-03 首次；2026-12-04 重装复核，见 §5.3） |
+| NSIS 交互安装：SmartScreen / UAC / 向导 | 通过（1.0.1，2026-12-04，见 §5.11：首次有 SmartScreen、无 UAC、默认 per-user 路径、同哈希第二次无 SmartScreen） |
 | NSIS 卸载（交互） | 通过（2026-12-04，见 §5.2；缓存保留 26.4 MB） |
 | 同版本维护安装 | 已测（2026-12-04，见 §5.4：运行中会提示，取消即中止；关闭应用后完成，ARP 一条、无重复、`open` 正常） |
 | 升级安装 | 未测试 |
@@ -823,6 +863,8 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | MSI 升级（1.0.0→1.0.1） | 通过（2026-12-04，见 §5.6：覆盖安装退出码 0；ARP 一条、版本 1.0.1、无并存；卸载后清理干净） |
 | NSIS 静默卸载 `/S` | 通过（退出码 0；目录删除；HKCU/HKLM 均无条目，见 §5.5） |
 | NSIS 静默安装 `/S` | 通过（退出码 0、产物/ARP/快捷方式正常；未自动启动；运行中安装会直接结束应用，见 §5.5） |
+| `/D` 自定义目录 | 跳过（非产品契约；安装器默认 per-user，理由见 `docs/ACCEPTANCE_INSTALL.md` §C3） |
+| 应用运行中卸载 | 部分通过（Install 清单 §7 F5，见 §5.12）：卸载前进程 1；卸载后目录 / ARP / 快捷方式清理、进程 0、无半删目录，`open` → `APP_NOT_FOUND`/2；交互提示、按钮与进程退出时点未记录 |
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
 | Agent Skill 全链路 | 通过（Codex 真实调用 2026-12-04，见 §9.2；契约自检 78/78） |
 | UI E2E | 未测试（V1.0 范围外） |
@@ -832,4 +874,4 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
 | 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
 | 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 六次已登记 Actions 运行：run #1–#4、#6、#8；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 六次已登记 Actions 运行：run #1–#4、#6、#8；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更按实际运行登记） |

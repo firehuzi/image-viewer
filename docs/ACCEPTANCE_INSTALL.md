@@ -1,6 +1,6 @@
 # 安装生命周期验收清单（V1.0）
 
-**状态：执行中（2026-12-04 起）。** 本文件定义步骤与判定口径；实测记录写入 `TESTING.md` §5.2–§5.10，结论汇总见 §14 N1。1.0.1 修复版已完成 A/B 复测（`TESTING.md` §5.10）；剩余 SmartScreen、`/D`、应用运行中卸载等记录项。只填实际观察，未执行的项目不写"通过"。
+**状态：执行中（2026-12-04 起）。** 本文件定义步骤与判定口径；实测记录写入 `TESTING.md` §5.2–§5.12，结论汇总见 §14 N1。1.0.1 修复版已完成 A/B 复测（§5.10）、交互安装的 SmartScreen / UAC / 向导补测（§5.11）与运行中卸载结果（§5.12，交互提示细节未捕获）；剩余多用户等记录项，`/D` 已决定跳过。只填实际观察，未执行的项目不写"通过"。
 
 关联记录：`TESTING.md` §5.1（已完成的 NSIS 安装与 `open` 回归）、§9.1（CI）、§9.11（已知缺口）；`HANDOFF.md` §8.2、§9.11。执行结束后按 §14 回写这两份文件。
 
@@ -24,11 +24,11 @@
 取哈希与签名状态（一行一条）：
 
 ```powershell
-Get-FileHash "apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe" -Algorithm SHA256
-Get-FileHash "apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.0_x64_en-US.msi" -Algorithm SHA256
+Get-FileHash "apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe" -Algorithm SHA256
+Get-FileHash "apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi" -Algorithm SHA256
 Get-FileHash "target\release\image-viewer.exe" -Algorithm SHA256
-Get-AuthenticodeSignature "apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe" | Format-List Status,StatusMessage,SignerCertificate
-Get-AuthenticodeSignature "apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.0_x64_en-US.msi" | Format-List Status,StatusMessage,SignerCertificate
+Get-AuthenticodeSignature "apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe" | Format-List Status,StatusMessage,SignerCertificate
+Get-AuthenticodeSignature "apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi" | Format-List Status,StatusMessage,SignerCertificate
 ```
 
 ### 0.1 三个必须先决定的前提
@@ -97,12 +97,12 @@ Get-Process -Name image-viewer-desktop -ErrorAction SilentlyContinue | Select-Ob
 
 | 项 | 实际 |
 | --- | --- |
-| NSIS 哈希 | |
-| 签名状态 | |
+| NSIS 哈希 | `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd`（2026-12-04，与 `TESTING.md` §2.1 一致） |
+| 签名状态 | `NotSigned`（无签名证书） |
 
 ### B2 交互安装与 SmartScreen
 
-步骤：在资源管理器双击 `Image Viewer_1.0.0_x64-setup.exe`。
+步骤：在资源管理器双击 `Image Viewer_1.0.1_x64-setup.exe`。
 
 判定：per-user 安装不应弹 UAC；未签名包可能弹 SmartScreen，记录提示原文、是否可"更多信息 → 仍要运行"、同哈希第二次是否还弹。
 
@@ -110,16 +110,16 @@ Get-Process -Name image-viewer-desktop -ErrorAction SilentlyContinue | Select-Ob
 
 | 项 | 实际 |
 | --- | --- |
-| 是否弹 UAC | |
-| 是否弹 SmartScreen / 原文 | |
-| 第二次运行是否还弹 | |
-| 安装耗时 | |
+| 是否弹 UAC | 否（1.0.1，2026-12-04） |
+| 是否弹 SmartScreen / 原文 | 首次双击有；执行人选择继续运行。提示原文未记录 |
+| 第二次运行是否还弹 | 否（同一个、哈希未变的 1.0.1 安装包） |
+| 安装耗时 | 未记录 |
 
 ### B3 安装向导
 
 判定：默认安装位置为 `%LOCALAPPDATA%\Image Viewer`；记录向导是否允许改目录、结束页是否提供"立即启动"、是否有语言选择。
 
-记录：`实际：`（路径、选项、向导页数）
+记录（1.0.1，2026-12-04）：默认路径 `C:\Users\xheih\AppData\Local\Image Viewer`；向导允许修改目录；完成页提供立即启动选项，应用已启动。语言选择与向导页数未记录。
 
 ### B4 安装产物
 
@@ -128,11 +128,11 @@ Get-ChildItem "$env:LOCALAPPDATA\Image Viewer" | Select-Object Name,Length,LastW
 (Get-Item "$env:LOCALAPPDATA\Image Viewer\image-viewer-desktop.exe").VersionInfo | Format-List ProductVersion,FileVersion,ProductName,CompanyName,LegalCopyright
 ```
 
-判定：主程序存在且文件名与基线一致；`ProductVersion` = 1.0.0；存在卸载程序（记录实际文件名，常见为 `uninstall.exe`）；不应出现 CLI 或其他 crate 的 exe。
+判定：主程序存在且文件名与基线一致；`ProductVersion` = 当前被测版本（本轮 1.0.1）；存在卸载程序（记录实际文件名，常见为 `uninstall.exe`）；不应出现 CLI 或其他 crate 的 exe。
 
-已核对事实（2026-12-03 安装，2026-12-04 复查）：本机目录只有两个文件，`image-viewer-desktop.exe` 11,162,112 B 与 `uninstall.exe` 80,934 B；无 CLI。重装后若出现第三个文件，属异常，记录。
+已核对事实（1.0.1，2026-12-04）：本机目录只有两个文件，`image-viewer-desktop.exe` 11,162,112 B、`ProductVersion` / `FileVersion` 均为 `1.0.1`，以及 `uninstall.exe` 80,934 B；无 CLI。重装后若出现第三个文件，属异常，记录。
 
-记录：目录清单与关键字段。
+记录：目录清单与关键字段见上。
 
 ### B5 卸载登记（ARP）
 
@@ -141,7 +141,9 @@ Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-
 Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Image Viewer*' } | Select-Object DisplayName,DisplayVersion,Publisher,InstallLocation,UninstallString,PSChildName | Format-List
 ```
 
-判定：HKCU 恰好一条；字段齐全，`DisplayVersion` = 1.0.0、`Publisher` = `Micro Tools Lab`、`InstallLocation` 与实际一致；HKLM 无条目。记录 `PSChildName`（键名）与 `UninstallString`。
+判定：HKCU 恰好一条；字段齐全，`DisplayVersion` = 当前被测版本、`Publisher` = `Micro Tools Lab`、`InstallLocation` 与实际一致；HKLM 无条目。记录 `PSChildName`（键名）与 `UninstallString`。
+
+记录（1.0.1，2026-12-04）：HKCU 一条，`PSChildName = Image Viewer`、`DisplayVersion = 1.0.1`、`Publisher = Micro Tools Lab`、`InstallLocation = "C:\Users\xheih\AppData\Local\Image Viewer"`、`UninstallString = "C:\Users\xheih\AppData\Local\Image Viewer\uninstall.exe"`；HKLM 无条目。
 
 ### B6 快捷方式
 
@@ -157,6 +159,8 @@ $s = (New-Object -ComObject WScript.Shell).CreateShortcut('<lnk>'); $s.TargetPat
 ```
 
 判定：开始菜单快捷方式是否存在并指向 `image-viewer-desktop.exe`；桌面快捷方式是否存在按实际记录。快捷方式不存在不自动算失败，但要作为行为事实记下并在 §14 决定是否写进文档。
+
+记录（1.0.1，2026-12-04）：桌面 `C:\Users\xheih\Desktop\Image Viewer.lnk` 与当前用户开始菜单 `C:\Users\xheih\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Image Viewer.lnk` 均存在；两者目标均为 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`，工作目录正确，无参数。
 
 ### B7 启动
 
@@ -223,10 +227,14 @@ $p = Start-Process -FilePath "D:\Projects\MicroToolsLab\image-viewer\apps\deskto
 
 判定：安装器是否自动结束进程、是否静默失败、安装后实例数。记录实际行为；不预设。
 
-### C3 `/D` 自定义目录（记录项）
+### C3 `/D` 自定义目录（记录项，已决定跳过）
+
+**决定（2026-12-04）：跳过，不执行。** 理由：自定义安装目录不是产品契约，安装器默认 per-user 到 `%LOCALAPPDATA%\Image Viewer`。向导页存在改目录入口，但该入口不在契约内，不承诺、不验证；`/D` 只在命令行且作为最后一个参数时生效，Tauri 模板又同时用 `$INSTDIR` 写 ARP、快捷方式与卸载器。静默 `/S` 与交互安装已覆盖默认安装位置行为；若日后要支持自定义目录，先在 `docs/SPEC_V1.1.md` 写契约再测。
+
+原步骤保留备查：
 
 ```powershell
-$p = Start-Process -FilePath "D:\Projects\MicroToolsLab\image-viewer\apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.0_x64-setup.exe" -ArgumentList '/S','/D=C:\Temp\ImageViewerTest' -Wait -PassThru; $p.ExitCode
+$p = Start-Process -FilePath "D:\Projects\MicroToolsLab\image-viewer\apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe" -ArgumentList '/S','/D=C:\Temp\ImageViewerTest' -Wait -PassThru; $p.ExitCode
 ```
 
 判定：Tauri 的 per-user 模板可能忽略 `/D`。按实际记录安装位置，不作为通过/不通过依据；用完先卸载再继续。
@@ -354,6 +362,8 @@ $LASTEXITCODE
 先启动应用再卸载。
 
 判定：是否阻止卸载、是否自动关闭、是否留下半删目录。记录实际。
+
+记录（1.0.1，2026-12-04）：卸载前应用进程 1。启动卸载器后可完成，应用进程归零；安装目录、ARP、快捷方式均清理，无半删目录；`open` → `APP_NOT_FOUND`、退出码 2。`HKCU\Software\Micro Tools Lab\Image Viewer` 保留默认值与 `Installer Language=1033`，缓存保留。因 Computer Use 被 Escape 停止，卸载提示原文、按钮、点击项及进程退出时点未捕获；结论记为部分通过，证据见 `TESTING.md` §5.12。
 
 ### F6 卸载后重装
 
@@ -682,23 +692,25 @@ Start-MpScan -ScanType CustomScan -ScanPath "D:\Projects\MicroToolsLab\image-vie
 
 ### N1 汇总表
 
-| 编号 | 项目 | 结论（通过/不通过/未执行/跳过） | 备注 |
+| 编号 | 项目 | 结论（通过/部分通过/不通过/未执行/跳过） | 备注 |
 | --- | --- | --- | --- |
 | B | 全新 NSIS 安装 | 通过 | `TESTING.md` §5.3 |
 | C | 静默安装/卸载 | 通过 | `TESTING.md` §5.5 |
+| C3 | `/D` 自定义目录 | 跳过 | 非产品契约，安装器默认 per-user；理由见 §C3 |
 | D | 同版本覆盖 | 通过 | `TESTING.md` §5.4 |
 | E | 升级（1.0.1） | 通过 | 1.0.1 覆盖 1.0.0：ARP 一条、版本 1.0.1、无并存；随后卸载 1.0.1 清理干净（`TESTING.md` §5.6 升级段） |
 | F | 卸载 | 通过 | NSIS 交互/静默 §5.2、§5.5；MSI §5.6 |
+| F5 | 卸载时应用在运行 | 部分通过 | 卸载可完成且无半删目录（§5.12）；交互提示、按钮及进程退出时点未捕获 |
 | G | MSI 安装/卸载/修复 | 通过 | 安装、卸载、修复均实测（§5.6）；修复含缺失文件补回实验 |
 | I | NSIS 与 MSI 共存 | 通过（1.0.1，2026-12-04） | 修复前 1.0.0：A 轮 MSI 继承 `InstallDir`、卸载 NSIS 连带删主程序（§5.8）；B 轮真并存（§5.9）。1.0.1 复测：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 主程序哈希不变、`open` 走 Program Files；B 轮交叉卸载无连带删除；清场干净（§5.10）。B 轮可选维护安装因 UAC 取消未执行 |
 | J | 启动方式与关联 | 未执行 | — |
-| K | 权限与 ACL | 部分 | MSI 安装目录标准用户只读已测（§5.6）；其余未测 |
-| L | 签名与 SmartScreen | 跳过 | 证书成本，已决定暂缓签名；SmartScreen 提示未观察；发布改用 SHA-256 清单 |
+| K | 权限与 ACL | 部分通过 | MSI 安装目录标准用户只读已测（§5.6）；其余未测 |
+| L | 签名与 SmartScreen | 部分通过 | 1.0.1 包为 `NotSigned`；首次双击有 SmartScreen，选择继续后可安装，同哈希第二次不再提示（§B2）。证书成本导致签名暂缓，发布改用 SHA-256 清单 |
 | M | 异常与边界 | 未执行 | — |
 
 ### N2 回写文档
 
-- `TESTING.md` §5.1：未测列表与结论已按实际回写（详见 §5.2–§5.9）。
+- `TESTING.md` §5.1 / §5.11–§5.12：未测列表、SmartScreen / UAC / 向导与运行中卸载结论已按实际回写（其余详见 §5.2–§5.10）。
 - `TESTING.md` §9 第 1 条与 §10 汇总表：同步。
 - `HANDOFF.md` §8.2、§9.11：同步；不通过项进入已知缺口，写明现象与复现步骤。
 - 若发现契约级偏差（ARP 字段、版本字段、`APP_NOT_FOUND` 行为、缓存残留策略），先改 `docs/SPEC_V1.1.md`，再改代码/文档。
@@ -711,4 +723,4 @@ Start-MpScan -ScanType CustomScan -ScanPath "D:\Projects\MicroToolsLab\image-vie
 
 ### N4 完成标准
 
-本清单"完成"指：每个编号都有明确结论（通过 / 不通过 / 未执行并写明原因），`TESTING.md` 与 `HANDOFF.md` 已回写，版本号已还原。只要还有一格是空的，就不能说安装生命周期已验证。
+本清单"完成"指：每个编号都有明确结论（通过 / 部分通过 / 不通过 / 未执行并写明原因）；用"部分通过"时必须分别列出已证与未证的部分。`TESTING.md` 与 `HANDOFF.md` 已回写，版本号已还原。只要还有一格是空的，就不能说安装生命周期已验证。
