@@ -906,4 +906,4 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
 | 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
 | 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 七次已登记 Actions 运行：run #1–#4、#6、#8、#11；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更按实际运行登记） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 九次已登记 Actions 运行：run #1–#4、#6、#8、#11、#16、#17；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更与发布标签目标按实际运行登记） |
