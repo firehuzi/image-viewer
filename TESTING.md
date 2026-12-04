@@ -947,8 +947,9 @@ CACHE_BYTES=28795606
 | [run #11](https://github.com/firehuzi/image-viewer/actions/runs/47324791014) | `dfc69e4` | 安装验收文档与 `.gitattributes` 仓库配置 | `rust` / `frontend` / `versions` 全绿 |
 | [run #16](https://github.com/firehuzi/image-viewer/actions/runs/47327546148) | `afa7ae9` | `v1.0.1` 发布标签目标；Release 资产名与 Skill 版本对齐 | `rust` / `frontend` / `versions` 全绿 |
 | [run #17](https://github.com/firehuzi/image-viewer/actions/runs/47327758308) | `afa7ae9` | 同一提交的 `v1.0.1` 标签推送运行 | `rust` / `frontend` / `versions` 全绿 |
+| [run #26](https://github.com/firehuzi/image-viewer/actions/runs/47363123116) | `53674e1` | SPEC_V1.2 与预览视图旋转实现、测试、验收记录 | `rust` / `frontend` / `versions` 全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7、#9、#10、#18、#21 等未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记。**例外：`vX.Y.Z` 发布标签指向的提交即使只改文档也登记其分支/标签运行。** 最后登记的是 run #16 与 run #17（同为 `v1.0.1` 标签目标 `afa7ae9`）。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5、#7、#9、#10、#18、#21 等未登记）；含代码、脚本或影响 checkout / CI 行为的仓库配置（如 `.gitattributes`、workflow、构建配置）的提交按实际结果登记。**例外：`vX.Y.Z` 发布标签指向的提交即使只改文档也登记其分支/标签运行。** 最后登记的是 run #26（`53674e1`，预览视图旋转实现）。
 
 ### 9.2 Agent Skill 真实调用（2026-12-04）
 
