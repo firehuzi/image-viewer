@@ -115,7 +115,7 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
 
 在临时目录生成三组夹具：主目录 7 个文件（5 张可读图含一个带空格文件名、`notes.txt`、一个子目录）、partial 目录（1 张可读图 + 1 张只有 PNG 签名的损坏图）、空目录。按 `skills/image-viewer/` 文档逐条调用 `--version` / `scan` / `info` / `find` / `thumbnails` / `contact-sheet`，断言 JSON 契约：字段与数值、绝对路径正斜杠、字节序排序、partial 与 truncated 语义、错误码与退出码、stderr 默认为空、原图哈希与 mtime 不变。全部通过时最后一行是 `ALL PASS (N/N)`；失败逐条打印 `FAIL`，退出码 1。**该脚本只验证 CLI 契约，不等于真实 Agent 调用。2026-12-04 宿主机执行：首跑 74 项 70 通过（partial 目录误放进主夹具导致递归扫描 3 项错；truncated warning 断言 1 项错），修正夹具与断言后重跑 `ALL PASS (78/78)`。**
 
-真实 Agent 调用仍是单独一步：把 `skills/image-viewer/` 放进一个实际 Agent 的 skills 目录，给它一个夹具目录，要求"确认版本 → 统计图片数量与格式 → 生成一张联系表"。验收点：第一条命令是 `image-viewer --version`；只用 Skill 文档里的命令；不调用 `open`；不移动、不修改原图；结论只引用 CLI JSON 字段，不描述画面内容。结果记入 §10 一览表。
+真实 Agent 调用已于 2026-12-04 完成（Codex，Skill 与 CLI 均已安装到用户 PATH），命令序列、输出与只读校验见 §9.2；验收点全部满足：首条命令是 `--version`、未加 `--recursive`、未调用 `open`、原图未变、结论只引用 JSON 元数据。
 
 ---
 
@@ -293,7 +293,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 
 1. **安装后的升级与卸载未测试。** NSIS 已安装并完成启动与 `open` 回归（§5.1），但升级、卸载、开始菜单快捷方式、SmartScreen 提示、安装目录写权限未测；MSI 产物已生成但未安装。代码签名未配置。
 2. **打包版内存只有单次观察。** 155 MB → 201 MB / 7 进程是目测级别的一次结果（未记录具体读数工具），没有 WebView2 heap snapshot，也没有重复测量。
-3. **Agent Skill 未做真实 Agent 调用。** CLI 契约自检 `scripts/verify-skill.ps1` 2026-12-04 在宿主机通过 78/78；但仍没有从 Agent 视角跑过 `--version → scan → contact-sheet`。
+3. **Agent Skill 已完成真实 Agent 调用（2026-12-04）。** Codex 按 Skill 文档执行 `--version → scan → contact-sheet`，详见 §9.2；CLI 契约自检同日 78/78。
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
 5. **权限拒绝只有一次手工记录**，无自动化用例。
 6. **依赖树"无 tauri"已由 CI 实际验证。** 2026-12-04 首次 GitHub Actions 运行的 `rust` job 成功，日志明确输出无 tauri。
@@ -314,8 +314,30 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | [run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991) | `8549614` | 文档与 `tool.json` 更新后 | 三个 job 再次全绿 |
 | [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301) | `d530a0a` | 记录 run #2 的文档提交后 | 三个 job 再次全绿 |
 | [run #4](https://github.com/firehuzi/image-viewer/actions/runs/47282035215) | `be573e0` | 记录 run #3 的文档提交后 | 三个 job 再次全绿 |
+| [run #6](https://github.com/firehuzi/image-viewer/actions/runs/47285717727) | `27dcc2d` | 新增 Skill 契约自检脚本 + 文档 | 三个 job 再次全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。逐条登记到此为止：最后一条为 run #4（`be573e0`）；此后纯文档提交触发的新运行不再逐条登记，代码或配置变更触发的运行仍按实际结果登记。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。纯文档提交触发的新运行不再逐条登记（run #5 未登记）；含代码或脚本的提交仍按实际结果登记，最后一条为 run #6（`27dcc2d`）。
+
+### 9.2 Agent Skill 真实调用（2026-12-04）
+
+环境：Skill 安装在 `C:\Users\xheih\.codex\skills\image-viewer`；CLI 安装在 `C:\Users\xheih\.cargo\bin\image-viewer.exe`（PATH 上的 `image-viewer`，不是仓库里的 `cargo run`）。Agent 为 Codex。
+
+实际命令序列（与 Skill 文档一致，无额外参数）：
+
+```powershell
+image-viewer --version
+image-viewer scan "$env:TEMP\image-viewer-smoke"
+image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv-agent-sheet.jpg" --label --max-images 145
+```
+
+结果：
+
+- `--version` → `image-viewer 1.0.0`，退出码 0。
+- `scan` → 145 张可读图（PNG 126 / JPEG 9 / GIF 6 / WebP 4），`recursive=false`、`truncated=false`，`status=partial`、退出码 3；`errors[0] = UNSUPPORTED_FORMAT`（`not-an-image.jpg`）。
+- `contact-sheet` → 表内 144 张，`status=partial`、退出码 3；`broken.jpg` 在解码阶段 `DECODE_FAILED`。只写 `%TEMP%\iv-agent-sheet.jpg`。
+- 只读：原目录 149 个文件在调用前后 SHA-256 与 mtime 全部一致（`changed_entries=0`）。
+
+验收：首条命令是 `--version`；未加 `--recursive`；未调用 `open`；未移动/修改原图；回复只引用 CLI JSON 字段，未描述画面内容。同日契约自检脚本再跑 `ALL PASS (78/78)`。
 
 ---
 
@@ -335,7 +357,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | NSIS 安装 / 启动 / `open` 回归 | 通过（2026-12-03） |
 | 升级 / 卸载 / MSI 安装 | 未测试 |
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
-| Agent Skill 全链路 | 部分（CLI 契约自检 78/78；真实 Agent 调用未测试） |
+| Agent Skill 全链路 | 通过（Codex 真实调用 2026-12-04，见 §9.2；契约自检 78/78） |
 | UI E2E | 未测试（V1.0 范围外） |
 | 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 四次 GitHub Actions 运行，`rust` / `frontend` / `versions` 均全绿，见 §9.1；此后纯文档提交不逐条登记） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 五次已登记 Actions 运行：run #1–#4、#6；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记） |

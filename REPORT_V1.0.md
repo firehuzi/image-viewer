@@ -13,7 +13,7 @@
 
 V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成；NSIS 包已在本机安装并启动，CLI 与安装版版本一致为 1.0.0。`open` 的桌面 exe 定位按实际安装结果修正后通过冷启动与单实例转发。
 
-仍存在的关键缺口：Agent Skill 未做真实 Agent 调用（CLI 契约自检已 78/78 通过）；升级、卸载、MSI 安装未测试；代码签名未配置。GitHub 私有仓库已建立，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，2026-12-04 在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.0 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
+仍存在的关键缺口：升级、卸载、MSI 安装未测试；代码签名未配置。GitHub 私有仓库已建立，首次 GitHub Actions 运行中 `rust` / `frontend` / `versions` 三个 job 全部成功（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）。`info` / `open` 的相对路径输出已改为先 `std::path::absolute`，新增 3 个 CLI 用例，2026-12-04 在宿主机 `cargo test` 实测 93/93 通过。`LICENSE`、`tool.json`（1.0.0 / released，`repo` 已填）、版本一致性脚本与 CI 已补齐。以上未完成项均未被标为通过。
 
 | 交付门槛 | 结果 |
 | --- | --- |
@@ -26,7 +26,7 @@ V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成�
 | `open` 冷启动与单实例转发 | 通过 |
 | 打包版内存复核 | 单次观察：155 MB → 201 MB / 7 进程 |
 | 五份文档 | 完成 |
-| Agent Skill 全链路 | 契约自检 78/78；真实 Agent 调用**未测试** |
+| Agent Skill 全链路 | 通过（契约自检 78/78；Codex 真实调用 2026-12-04） |
 | 升级 / 卸载 / MSI 安装 | **未测试** |
 
 ---
@@ -39,7 +39,7 @@ V1.0 的核心功能、测试、文档、安装包与 `open` 回归均已完成�
 | 桌面安装包（MSI） | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.0_x64_en-US.msi` | 已生成，未安装 |
 | 桌面可执行文件 | `apps\desktop\src-tauri\target\release\image-viewer-desktop.exe` | 已生成 |
 | CLI 可执行文件 | `target\release\image-viewer.exe` | 已生成，独立分发 |
-| Agent Skill | `skills\image-viewer\`（7 个文件，816 行） | 文件完成，未做 Agent 全链路 |
+| Agent Skill | `skills\image-viewer\`（7 个文件，816 行） | 完成：契约自检 78/78；Codex 真实调用 2026-12-04 |
 | 文档 | 根目录 5 份 + `docs\SPEC_V1.1.md` | 完成 |
 
 安装后的实际路径：`%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。安装版 `ProductVersion` 为 `1.0.0`。
@@ -76,7 +76,7 @@ Tauri 2 + React/TS。已实现：打开文件夹、单层子目录进出、虚�
 
 `skills/image-viewer/` 共 7 个文件、816 行：`SKILL.md`、3 个 references、3 个 examples。参数、JSON 字段、错误码已与源码逐项机械核对；首个步骤固定为 `image-viewer --version`。2026-12-04 新增 `scripts/verify-skill.ps1`，对六个命令的 JSON 结构、退出码、partial/truncated 语义与只读行为做契约自检，宿主机 `ALL PASS (78/78)`。
 
-契约自检不等同于真实调用：**真实 Agent 全链路仍未做**，不能把"文件已写、契约已核对"当成"Agent 实测通过"。
+2026-12-04 同一台机器上由 Codex 完成真实调用（Skill 装于 `C:\Users\xheih\.codex\skills\image-viewer`，CLI 装于 `C:\Users\xheih\.cargo\bin\image-viewer.exe`）：`--version` → `scan` → `contact-sheet`，单层扫出 145 张（PNG 126 / JPEG 9 / GIF 6 / WebP 4，`partial` 因 `not-an-image.jpg`），联系表含 144 张（`broken.jpg` 解码失败），原目录 149 个文件前后 SHA-256 与 mtime 未变；Agent 未加 `--recursive`、未调用 `open`、未描述画面内容。
 
 ---
 
@@ -259,11 +259,11 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 - LICENSE（MIT，Copyright (c) 2026 刃研社）。
 - `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`。
 - `scripts/check-versions.mjs`：四处版本一致性校验，本地跑通（一致与不一致两种输入）。
-- GitHub 私有仓库 `https://github.com/firehuzi/image-viewer` 已建立并推送 `main`；首次 CI 三个 job 全绿。
+- GitHub 私有仓库 `https://github.com/firehuzi/image-viewer` 已建立并推送 `main`；CI 多轮全绿（run #1–#4、#6，见 `TESTING.md` §9.1）。
+- Agent Skill：契约自检 78/78；Codex 真实调用通过原图未变（2026-12-04）。
 
 ### 部分完成
 
-- Agent Skill：文件、契约核对与 CLI 自检 78/78 完成，真实 Agent 全链路未做。
 - 权限处理：CLI 有一次手工记录；桌面无权限目录未实测，无自动化。
 - 性能：单机、系统缓存偏乐观；无跨设备、冷磁盘、长时间测试。
 - 内存：一次目测，无 heap snapshot、无重复测量。
@@ -276,7 +276,6 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 
 ### 未测试
 
-- Agent Skill 真实 Agent 调用（`--version → scan → contact-sheet`；CLI 契约自检已 78/78）。
 - 桌面 UI 自动化 E2E（V1.0 明确不在范围）。
 - 升级安装、卸载、MSI 安装、开始菜单快捷方式、SmartScreen 行为、安装目录 ACL。
 - 权限拒绝的自动化测试；桌面无权限目录。
@@ -290,7 +289,7 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 ## 12. 后续建议
 
 1. git / GitHub 准备工作已完成：私有仓库已创建、`tool.json.repo` 已填写，首次 CI 的 `rust` / `frontend` / `versions` 三个任务均通过（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041)）；后续推送继续以 Actions 结果为准。
-2. 用真实 Agent 跑通 Skill 三个工作流，记录一次完整调用与输出。
+2. Skill 已完成一次真实调用（scan / contact-sheet）；如需更完整覆盖，可补 `find` / `thumbnails` 与异常路径的真实调用记录。
 3. 补安装生命周期测试：升级、卸载、MSI 安装；再决定是否做代码签名。
 4. 若后续再出现内存增长，做 WebView2 heap snapshot；预览的大文件 IPC 可考虑改 asset 协议。
 5. 权限拒绝加自动化用例（构造受限目录或使用测试账号）。
