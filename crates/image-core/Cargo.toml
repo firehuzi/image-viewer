@@ -1,0 +1,11 @@
+[package]
+name = "image-core"
+description = "Header-level image format detection, dimensions and resource limits for Image Viewer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "image_core"
+path = "src/lib.rs"

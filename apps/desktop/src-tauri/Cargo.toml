@@ -1,0 +1,35 @@
+[package]
+name = "image-viewer-desktop"
+description = "Image Viewer desktop shell (Tauri 2) over the shared Rust core"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.79"
+license = "MIT"
+
+[lib]
+name = "image_viewer_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "0.22"
+image-core = { path = "../../../crates/image-core" }
+image-scanner = { path = "../../../crates/image-scanner" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+thumbnail-engine = { path = "../../../crates/thumbnail-engine" }
+
+[features]
+# Enabled automatically by `tauri build` so the frontend is served from the
+# embedded assets. `tauri dev` serves from the Vite dev server and leaves this
+# off. Do not add it to `default`, or dev builds would look for `dist/`.
+custom-protocol = ["tauri/custom-protocol"]
+
+# Standalone workspace: the root workspace `exclude`s this package on purpose,
+# so `cargo test` on the core crates never builds Tauri.
+[workspace]

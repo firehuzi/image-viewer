@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test (core + CLI)
+        run: cargo test
+      - name: CLI dependency tree must not contain tauri
+        shell: pwsh
+        run: |
+          $hits = cargo tree -p image-viewer-cli --prefix none | Select-String -Pattern 'tauri'
+          if ($hits) {
+            $hits | Write-Output
+            Write-Error 'tauri appears in the image-viewer-cli dependency tree'
+            exit 1
+          }
+          Write-Output 'no tauri in the image-viewer-cli dependency tree'
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+      - run: npm run test
+      - run: npm run build
+
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-versions.mjs

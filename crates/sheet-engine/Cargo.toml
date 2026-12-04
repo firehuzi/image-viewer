@@ -1,0 +1,18 @@
+[package]
+name = "sheet-engine"
+description = "Contact sheet layout and rendering for Image Viewer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ab_glyph = "0.2"
+image = { version = "0.25", default-features = false, features = [
+    "jpeg",
+    "png",
+    "gif",
+    "webp",
+] }
+image-core = { path = "../image-core" }
+thumbnail-engine = { path = "../thumbnail-engine" }

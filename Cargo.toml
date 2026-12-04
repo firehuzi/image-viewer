@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/image-core",
+    "crates/image-scanner",
+    "crates/thumbnail-engine",
+    "crates/sheet-engine",
+    "crates/cli",
+]
+# The Tauri desktop shell is its own package. Keeping it out of the root
+# workspace means `cargo test` (core + CLI) never pulls in tauri, which is both
+# faster and the machine-checked proof behind the dependency-tree rule in
+# SPEC §3 ("cargo tree -p image-viewer-cli must not contain tauri").
+exclude = ["apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.79"
+license = "MIT"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
+codegen-units = 1

@@ -1,0 +1,23 @@
+[package]
+name = "image-viewer-cli"
+description = "Command line interface for Image Viewer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "image-viewer"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+image-core = { path = "../image-core" }
+image-scanner = { path = "../image-scanner" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sheet-engine = { path = "../sheet-engine" }
+thumbnail-engine = { path = "../thumbnail-engine" }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
