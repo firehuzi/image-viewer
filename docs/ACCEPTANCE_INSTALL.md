@@ -1,6 +1,6 @@
 # 安装生命周期验收清单（V1.0）
 
-**状态：执行中（2026-12-04 起）。** 本文件定义步骤与判定口径；实测记录写入 `TESTING.md` §5.2–§5.13，结论汇总见 §14 N1。1.0.1 修复版已完成 A/B 复测（§5.10）、交互安装的 SmartScreen / UAC / 向导补测（§5.11）、运行中卸载两轮复跑（§5.12，核心行为已观察，精确点击时刻与有效截图未采集）与多用户验证（§5.13，K3 取消分支及 UAC 文案缺失）；剩余 K3 交互证据、跨用户 ARP 时点与 M 系列未测项，`/D` 已决定跳过。只填实际观察，未执行的项目不写"通过"。
+**状态：执行中（2026-12-04 起）。** 本文件定义步骤与判定口径；实测记录写入 `TESTING.md` §5.2–§5.13，结论汇总见 §14 N1。1.0.1 修复版已完成 A/B 复测（§5.10）、交互安装的 SmartScreen / UAC / 向导补测（§5.11）、运行中卸载两轮复跑（§5.12，核心行为已观察，精确点击时刻与有效截图未采集）与多用户验证（§5.13，K3 批准分支通过，UAC 文案与取消分支已决定跳过）；跨用户卸载的 ARP 时点已于同日用管理员账户单机流程补采样（非重跑多用户）；剩余 M 系列未测项，`/D` 与 K3 交互证据已决定跳过。只填实际观察，未执行的项目不写"通过"。
 
 关联记录：`TESTING.md` §5.1（已完成的 NSIS 安装与 `open` 回归）、§9.1（CI）、§9.11（已知缺口）；`HANDOFF.md` §8.2、§9.11。执行结束后按 §14 回写这两份文件。
 
@@ -638,7 +638,7 @@ Test-Path "$env:LOCALAPPDATA\Image Viewer\acl-probe.txt"
 
 判定：记录是否触发 UAC、提权方式、安装结果与退出码；标准用户提供管理员凭据后安装成功属正常，不以"预期被拒绝"代替实际。未提供凭据或取消时不应安装。
 
-记录（2026-12-04，1.0.1）：`ivtest` 已确认启用且不是 Administrators 组成员；以该用户令牌执行 `whoami` 得到 `XHEIHEIHEI\ivtest`。误用 Release 规范化文件名的本地不存在路径时 `msiexec` 返回 1619，未出现 `consent.exe`，该结果按路径错误记录，不当作 UAC 取消。改用本地正确 MSI 后观察到 `consent.exe`，退出码 0、耗时 18.05 s，装到 `C:\Program Files\Image Viewer`，主程序 1.0.1；HKLM ARP 1 条、ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、`InstallLocation=C:\Program Files\Image Viewer`；公共桌面与公共开始菜单快捷方式存在；从 `ivtest` 执行 `open` 退出码 0，进程路径为 Program Files；该用户已有 NSIS 用户副本时 MSI 仍未被带偏。该轮启动方式未记录，真实登录与 `CreateProcessWithLogonW` + `LoadUserProfile` 两种路径未能确认；安全桌面 UAC 文案与“取消后未安装”分支未捕获/未执行。结论：批准分支、功能与目录隔离通过，取消分支和 UAC 文案缺失，记为部分通过（`TESTING.md` §5.13）。
+记录（2026-12-04，1.0.1）：`ivtest` 已确认启用且不是 Administrators 组成员；以该用户令牌执行 `whoami` 得到 `XHEIHEIHEI\ivtest`。误用 Release 规范化文件名的本地不存在路径时 `msiexec` 返回 1619，未出现 `consent.exe`，该结果按路径错误记录，不当作 UAC 取消。改用本地正确 MSI 后观察到 `consent.exe`，退出码 0、耗时 18.05 s，装到 `C:\Program Files\Image Viewer`，主程序 1.0.1；HKLM ARP 1 条、ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、`InstallLocation=C:\Program Files\Image Viewer`；公共桌面与公共开始菜单快捷方式存在；从 `ivtest` 执行 `open` 退出码 0，进程路径为 Program Files；该用户已有 NSIS 用户副本时 MSI 仍未被带偏。该轮启动方式未记录，真实登录与 `CreateProcessWithLogonW` + `LoadUserProfile` 两种路径未能确认；安全桌面 UAC 文案与“取消后未安装”分支未捕获/未执行。后续计划过第二轮（真实登录标准用户、MSI 复制到 `C:\Users\Public`、手机拍安全桌面、先跑取消分支），2026-12-04 在启动 `msiexec` 前决定停止：该轮未创建标准用户、未安装 MSI，机器仍为未安装状态。结论：批准分支、功能与目录隔离已实测通过；UAC 文案与取消分支不再补测，交互证据记为跳过（`TESTING.md` §5.13）。
 
 ### K4 目录被占用
 
@@ -704,10 +704,10 @@ Start-MpScan -ScanType CustomScan -ScanPath "D:\Projects\MicroToolsLab\image-vie
 | F | 卸载 | 通过 | NSIS 交互/静默 §5.2、§5.5；MSI §5.6 |
 | F5 | 卸载时应用在运行 | 部分通过 | 两轮复跑；无单独运行中警告，确认页/进度页文案与按钮已读取，第一轮进程 1→0、卸载器退出码 0，卸载后无半删目录（§5.12）；精确点击时刻与有效截图未采集 |
 | G | MSI 安装/卸载/修复 | 通过 | 安装、卸载、修复均实测（§5.6）；修复含缺失文件补回实验 |
-| I | NSIS 与 MSI 共存 | 通过（1.0.1，2026-12-04） | 修复前 1.0.0：A 轮 MSI 继承 `InstallDir`、卸载 NSIS 连带删主程序（§5.8）；B 轮真并存（§5.9）。1.0.1 复测：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 主程序哈希不变、`open` 走 Program Files；B 轮交叉卸载无连带删除；清场干净（§5.10）。B 轮可选维护安装因 UAC 取消未执行 |
+| I | NSIS 与 MSI 共存 | 通过（1.0.1，2026-12-04） | 修复前 1.0.0：A 轮 MSI 继承 `InstallDir`、卸载 NSIS 连带删主程序（§5.8）；B 轮真并存（§5.9）。1.0.1 复测：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 主程序哈希不变、`open` 走 Program Files；B 轮交叉卸载无连带删除；清场干净（§5.10）。B 轮可选维护安装因 UAC 取消未执行。卸载 NSIS 后、卸载 MSI 前的 HKLM ARP 已于 2026-12-04 用管理员账户单机补采样：登记仍在、`InstallLocation` 指向 Program Files（§5.13） |
 | J | 启动方式与关联 | 未执行 | — |
 | K | 权限与 ACL | 部分通过 | MSI 安装目录标准用户只读已测（§5.6）；K3 见下一行；其余未测 |
-| K3 | 非管理员安装 MSI | 部分通过 | 标准用户 `ivtest` 启动 MSI 成功装到 Program Files、HKLM ARP 1 条、未被 NSIS 用户副本带偏（§5.13）；UAC 文案与取消分支未捕获 |
+| K3 | 非管理员安装 MSI | 跳过 | 批准分支已实测：标准用户 `ivtest` 启动 MSI 装到 Program Files、HKLM ARP 1 条、未被 NSIS 用户副本带偏（§5.13）；UAC 文案与取消分支按 2026-12-04 决定不再补测 |
 | L | 签名与 SmartScreen | 部分通过 | 1.0.1 包为 `NotSigned`；首次双击有 SmartScreen，选择继续后可安装，同哈希第二次不再提示（§B2）。证书成本导致签名暂缓，发布改用 SHA-256 清单 |
 | M | 异常与边界 | 部分通过 | M3 已测（§5.13）：中文用户名下安装、快捷方式与 `open` 正常；M1/M2/M4/M5 未执行 |
 | M3 | 用户名含中文 | 通过 | `测试用户` 下 NSIS per-user 安装、快捷方式与 `open` 正常（§5.13） |

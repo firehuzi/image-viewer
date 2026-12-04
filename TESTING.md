@@ -247,7 +247,7 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 - 版本：`image-viewer --version` 与安装版 exe 的 `ProductVersion` 均为 `1.0.0`（版本数字为 2026-12-03 快照，后续 1.0.1 补测见 §5.11）。
 - SmartScreen、UAC 与安装向导已在 1.0.1 上补测（§5.11）：首次运行安装包有 SmartScreen，无 UAC，默认路径与立即启动项符合预期，同哈希第二次运行无 SmartScreen。应用运行中卸载已在 1.0.1 上复跑两轮（§5.12）：未出现单独的“应用正在运行”警告，普通确认页与进度页的文案和按钮已读取，第一轮进程日志记录应用在卸载事务中 1→0、卸载器退出码 0；精确点击时刻和有效对话框截图未保留。`/D` 自定义目录已决定跳过（非产品契约，理由见 `docs/ACCEPTANCE_INSTALL.md` §C3）。开始菜单快捷方式、MSI 安装目录写权限、MSI 修复与升级已在 §5.3 / §5.6 实测；共存 A/B 轮见 §5.8–§5.9（修复前 1.0.0 包），修复版 1.0.1 复测见 §5.10。
 
-上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载两轮复跑已记录（§5.10–§5.12）；多用户验证（标准用户、中文用户名、K3）见 §5.13；剩 K3 的 UAC 文案与取消分支、跨用户 ARP 时点、M 系列未测项与 `/D` 等记录项。
+上述未测项的验收步骤、判定口径与记录表见 [`docs/ACCEPTANCE_INSTALL.md`](docs/ACCEPTANCE_INSTALL.md)。该清单**执行中**：NSIS 卸载 / 全新安装 / 维护安装 / 静默安装与卸载、MSI 安装 / 卸载 / 修复 / 升级已实测（§5.2–§5.6），共存 A、B 两轮已测（§5.8–§5.9），1.0.1 修复版 A/B、SmartScreen / UAC / 向导与运行中卸载两轮复跑已记录（§5.10–§5.12）；多用户验证（标准用户、中文用户名、K3）见 §5.13；K3 的交互证据（UAC 文案与取消分支）已决定跳过，跨用户卸载的 ARP 时点已补采样；剩 M 系列未测项与 `/D` 等记录项。
 
 ### 5.2 NSIS 卸载实测（2026-12-04）
 
@@ -773,11 +773,17 @@ CACHE_BYTES=28795606
 
 改用本地实际文件 `Image Viewer_1.0.1_x64_en-US.msi` 后，从 `ivtest` 启动观察到 `consent.exe`，安装退出码 0，耗时 18.05 s（结束约 `20:56:22.933`）。安装结果：`C:\Program Files\Image Viewer\image-viewer-desktop.exe` 存在且 `ProductVersion=1.0.1`；HKLM ARP 1 条，ProductCode `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、`DisplayVersion=1.0.1`、`InstallLocation=C:\Program Files\Image Viewer\`；公共桌面快捷方式 `C:\Users\Public\Desktop\Image Viewer.lnk` 与公共开始菜单快捷方式均存在。从 `ivtest` 调用 CLI `open` 退出码 0，启动 PID 54980，路径为 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。再次从该标准用户启动正确 MSI 也安装成功（PID 83748），Program Files 落点与 HKLM ARP 不变——1.0.1 的目录隔离在真实多用户令牌下复现。
 
-**K3 未完成：** 安全桌面上的 UAC 标题、发布者文字、正文字段、按钮、是否需要输入管理员凭据均未捕获；"取消 UAC 后安装未发生"分支未执行。清理脚本输出 `%TEMP%\iv-k3-cleanup.json`：`MsiExit=0`、`ProgramFiles=false`、`UserExists=false`、`ProfileCount=0`。K3 判定为部分通过：批准分支、安装结果与目录修复通过，取消分支和 UAC 文案缺失。
+**K3 交互证据（决定跳过）：** 安全桌面上的 UAC 标题、发布者文字、正文字段、按钮、是否需要输入管理员凭据均未捕获；"取消 UAC 后安装未发生"分支未执行。2026-12-04 曾准备第二轮（真实登录标准用户、把 MSI 复制到 `C:\Users\Public`、手机拍安全桌面），在启动 `msiexec` 前决定停止：本轮未创建标准用户、未安装 MSI，机器仍为未安装状态。清理脚本输出 `%TEMP%\iv-k3-cleanup.json`：`MsiExit=0`、`ProgramFiles=false`、`UserExists=false`、`ProfileCount=0`。
 
-**跨用户卸载：** `ivtest` 静默卸载自己的 NSIS，退出码 0、耗时 0.25 s；该用户的安装目录、HKCU ARP 与用户快捷方式清理；`HKCU\Software\Micro Tools Lab\Image Viewer` 仍保留（NSIS 已知残留，落在该用户 profile）；MSI 的 Program Files 主程序仍在。随后 `open` 返回 `success`，进程路径切换到 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。**未采样：** "卸载 NSIS 后、卸载 MSI 前"这一精确时点的 HKLM ARP 值，该条待补证。
+**K3 判定：跳过（交互证据不再补测）。** 批准分支、安装结果与目录隔离已实测通过，记录保留在上一段；UAC 文案与取消分支作为已知缺口保留，不把未执行写成"未观察到"或"被拒绝"，也不以"预期 UAC 会拒绝"代替实际观察。
 
-**判定：** NSIS per-user 在标准用户与中文用户名下通过；MSI 的目录隔离通过；K3 与跨用户 ARP 时点为部分通过。测试后机器安装目录、ARP、快捷方式、进程均为 0；`ivtest` 与对应 `Win32_UserProfile` 已再次明确不存在。缓存仍在 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs`（6,080 文件 / 28,957,450 B），HKCU 的 `Micro Tools Lab\Image Viewer` 键不存在。
+**跨用户卸载：** `ivtest` 静默卸载自己的 NSIS，退出码 0、耗时 0.25 s；该用户的安装目录、HKCU ARP 与用户快捷方式清理；`HKCU\Software\Micro Tools Lab\Image Viewer` 仍保留（NSIS 已知残留，落在该用户 profile）；MSI 的 Program Files 主程序仍在。随后 `open` 返回 `success`，进程路径切换到 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。**未采样：** "卸载 NSIS 后、卸载 MSI 前"这一精确时点的 HKLM ARP 值；该条已于同日补采样，见下一段。
+
+**ARP 时点补采样（2026-12-04，管理员账户 `XHEIHEIHEI\xheih`）：** 为关闭上一条缺口，在单账户、管理员权限下按 MSI 安装 → NSIS 静默安装 → NSIS 静默卸载 → 查 ARP → MSI 卸载的顺序走一遍。退出码：MSI 安装 0、NSIS 安装 0、NSIS 卸载 0、MSI 卸载 0。关键时点（卸 NSIS 之后、卸 MSI 之前）：HKLM ARP 1 条，`PSChildName={32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`、`DisplayName=Image Viewer`、`DisplayVersion=1.0.1`、`InstallLocation=C:\Program Files\Image Viewer\`；`C:\Program Files\Image Viewer\image-viewer-desktop.exe` 存在，`%LOCALAPPDATA%\Image Viewer` 不存在；HKCU ARP 0 条——卸 NSIS 不影响 MSI 的机器级登记与安装目录。随后卸 MSI 退出码 0，清场：两处安装目录不存在、`HKCU\Software\Micro Tools Lab\Image Viewer` 不存在、HKLM/HKCU ARP 0 条、进程 0、快捷方式 0、`open` → `APP_NOT_FOUND`/2、缓存 6,080 文件 / 28,957,450 B。结果文件：`%TEMP%\iv-arp-timing-result.json`、`%TEMP%\iv-arp-timing.log`；临时脚本已删除，仓库无源码改动。
+
+**补采样口径：** 这一轮使用的是当前管理员账户，不是重新登录 `ivtest`。它只补证"卸 NSIS 后、卸 MSI 前 MSI 的 HKLM 登记仍在且指向 Program Files"这一个时点，不代表重跑了整套跨用户流程；多用户流程的记录仍以本节的 `ivtest` / `测试用户` 轮次为准。
+
+**判定：** NSIS per-user 在标准用户与中文用户名下通过；MSI 的目录隔离通过；K3 的交互证据项（UAC 文案、取消分支）按 2026-12-04 决定跳过，批准分支仍按实测记录；跨用户卸载的 ARP 时点已由管理员账户单机流程补采样（见上段），该缺口关闭，多用户流程本身未重跑。测试后机器安装目录、ARP、快捷方式、进程均为 0；`ivtest` 与对应 `Win32_UserProfile` 已再次明确不存在。缓存仍在 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs`（6,080 文件 / 28,957,450 B），HKCU 的 `Micro Tools Lab\Image Viewer` 键不存在。
 
 ---
 
@@ -829,7 +835,7 @@ CACHE_BYTES=28795606
 
 以下项目记录尚未完成的风险；原 CI 两个旧缺口已由首次运行解除，保留记录便于追溯：
 
-1. **NSIS 与 MSI 的安装、卸载、修复、升级均已实测；共存 A、B 两轮均已测。** 2026-12-04 实测：NSIS 交互卸载（§5.2）、静默安装 / 卸载（§5.5）、重装（§5.3）、同版本维护安装（§5.4）、MSI 安装 / 卸载 / 修复 / 升级（§5.6，修复含缺失文件补回实验，升级为 1.0.1 覆盖 1.0.0）。共存 A 轮（§5.8）：NSIS 在装时 MSI 继承其 `InstallDir` 写进同一用户目录；卸载 NSIS 连带删除 MSI 主程序，HKLM 登记仍在、`open` → `APP_NOT_FOUND`；`/fvomus` 可补回。共存 B 轮（§5.9）：干净环境先 MSI 后 NSIS 时两份真正并存，双向交叉卸载无连带删除；残键只影响全新安装，不迁移已装的 MSI。共同结果：安装目录、ARP、快捷方式清理，缓存保留。MSI 卸载后 `HKCU` 键与父键均不存在；NSIS 路径是否残留该键与键中剩余值有关（见第 13 条）。1.0.1 修复版已重建并复跑 A/B（§5.10）：先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希不变。运行中卸载已两轮复跑（§5.12）：无单独运行中警告，确认页/进度页文案与按钮、进程 1→0、卸载器退出码与清理结果均已记录；仅精确点击时刻和有效截图未采集。仍缺：SmartScreen 提示原文（§5.11）、K3 的 UAC 文案与取消分支（§5.13）。代码签名暂缓（成本决定，`HANDOFF.md` §8.1），发布附 `SHA256SUMS.txt`。
+1. **NSIS 与 MSI 的安装、卸载、修复、升级均已实测；共存 A、B 两轮均已测。** 2026-12-04 实测：NSIS 交互卸载（§5.2）、静默安装 / 卸载（§5.5）、重装（§5.3）、同版本维护安装（§5.4）、MSI 安装 / 卸载 / 修复 / 升级（§5.6，修复含缺失文件补回实验，升级为 1.0.1 覆盖 1.0.0）。共存 A 轮（§5.8）：NSIS 在装时 MSI 继承其 `InstallDir` 写进同一用户目录；卸载 NSIS 连带删除 MSI 主程序，HKLM 登记仍在、`open` → `APP_NOT_FOUND`；`/fvomus` 可补回。共存 B 轮（§5.9）：干净环境先 MSI 后 NSIS 时两份真正并存，双向交叉卸载无连带删除；残键只影响全新安装，不迁移已装的 MSI。共同结果：安装目录、ARP、快捷方式清理，缓存保留。MSI 卸载后 `HKCU` 键与父键均不存在；NSIS 路径是否残留该键与键中剩余值有关（见第 13 条）。1.0.1 修复版已重建并复跑 A/B（§5.10）：先 NSIS 后 MSI 时 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希不变。运行中卸载已两轮复跑（§5.12）：无单独运行中警告，确认页/进度页文案与按钮、进程 1→0、卸载器退出码与清理结果均已记录；仅精确点击时刻和有效截图未采集。仍缺：SmartScreen 提示原文（§5.11）；K3 的 UAC 文案与取消分支按 2026-12-04 决定不再补测，交互证据记为跳过（§5.13）。代码签名暂缓（成本决定，`HANDOFF.md` §8.1），发布附 `SHA256SUMS.txt`。
 2. **打包版内存只有单次观察。** 155 MB → 201 MB / 7 进程是目测级别的一次结果（未记录具体读数工具），没有 WebView2 heap snapshot，也没有重复测量。
 3. **Agent Skill 已完成真实 Agent 调用（2026-12-04）。** Codex 按 Skill 文档执行 `--version → scan → contact-sheet`，详见 §9.2；CLI 契约自检同日 78/78。
 4. **桌面 UI 自动化 E2E 不在 V1.0 范围。** 只有 Vitest 纯逻辑测试 + 9 条手工冒烟。
@@ -911,7 +917,7 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | `/D` 自定义目录 | 跳过（非产品契约；安装器默认 per-user，理由见 `docs/ACCEPTANCE_INSTALL.md` §C3） |
 | 应用运行中卸载 | 部分通过（Install 清单 §7 F5，见 §5.12）：两轮复跑；无单独运行中警告，确认页/进度页文案与按钮已读取；第一轮进程日志记录应用 1→0、卸载器退出码 0；卸载后目录 / ARP / 快捷方式清理、进程 0、无半删目录，`open` → `APP_NOT_FOUND`/2；精确点击时刻与有效截图未采集 |
 | 多用户 NSIS per-user（标准用户 / 中文用户名） | 通过（§5.13）：`ivtest` 与 `测试用户` 下 `/S` 退出码 0、产物与版本正确、HKCU ARP 1 条、快捷方式各 1、`open` success |
-| K3 标准用户装 MSI | 部分通过（§5.13）：装到 `C:\Program Files\Image Viewer`、HKLM ARP 1 条、未被 NSIS 用户副本带偏；UAC 文案与取消分支未捕获 |
+| K3 标准用户装 MSI | 跳过（交互证据不再补测）：批准分支已实测——装到 `C:\Program Files\Image Viewer`、HKLM ARP 1 条、未被 NSIS 用户副本带偏；UAC 文案与取消分支按 2026-12-04 决定不采集（§5.13） |
 | 打包版内存复核 | 通过（单次观察：155→201 MB / 7 进程） |
 | Agent Skill 全链路 | 通过（Codex 真实调用 2026-12-04，见 §9.2；契约自检 78/78） |
 | UI E2E | 未测试（V1.0 范围外） |
@@ -920,5 +926,6 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | NSIS+MSI 共存（修复前 1.0.0，A 轮 NSIS→MSI） | 已记录（存在风险）：MSI 落到用户目录；卸载 NSIS 连带删主程序，HKLM 登记残留，`open` → `APP_NOT_FOUND`，修复可补回（§5.8） |
 | NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
 | 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
+| 共存卸载时点 ARP 补采样 | 通过（2026-12-04，管理员账户单机）：卸 NSIS 后、卸 MSI 前 HKLM ARP 1 条、`InstallLocation=C:\Program Files\Image Viewer\`、Program Files 主程序在、用户目录不在；随后卸 MSI 清场；非重跑多用户流程（§5.13） |
 | 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
 | CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 九次已登记 Actions 运行：run #1–#4、#6、#8、#11、#16、#17；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更与发布标签目标按实际运行登记） |
