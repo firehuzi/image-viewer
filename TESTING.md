@@ -35,10 +35,10 @@
 
 | 套件 | 命令 | 数量 | 结果 |
 | --- | --- | --- | --- |
-| Rust workspace（核心 + CLI） | `cargo test` | 93 | 通过（2026-12-04，1.0.1 构建后） |
-| 桌面前端纯逻辑 | `npm run test`（Vitest） | 54 | 通过（2026-12-05，剪贴板构建后） |
-| 桌面 / 核心一致性 + 剪贴板 | `cd src-tauri && cargo test --lib` | 12 | 通过（2026-12-05，剪贴板构建后） |
-| 前端类型检查 + 构建 | `npm run build` | — | 通过（2026-12-05，剪贴板构建后） |
+| Rust workspace（核心 + CLI） | `cargo test` | 93 | 通过（2026-12-05，1.1.0 构建后） |
+| 桌面前端纯逻辑 | `npm run test`（Vitest） | 54 | 通过（2026-12-05，1.1.0 构建后） |
+| 桌面 / 核心一致性 + 剪贴板 | `cd src-tauri && cargo test --lib` | 12 | 通过（2026-12-05，1.1.0 构建后） |
+| 前端类型检查 + 构建 | `npm run build` | — | 通过（2026-12-05，1.1.0 构建后） |
 
 Rust 93 的构成：
 
@@ -54,20 +54,41 @@ Rust 93 的构成：
 
 Vitest 54 的构成：`virtualize.test.ts` 15、`sortFilter.test.ts` 13、`zoom.test.ts` 19、`infoFields.test.ts` 7。
 
-### 2.1 打包产物（2026-12-04，1.0.1）
+### 2.1 打包产物（2026-12-05，1.1.0）
 
-`npm run tauri build` 在 1.0.1 上首次成功（NSIS 组件下载未超时），release 编译通过，NSIS 与 MSI 两条 bundle 均生成：
+`cargo build --release` 与 `npm run tauri build` 在 1.1.0 上通过，NSIS、MSI、桌面主程序、CLI 与 Skill ZIP 均已生成：
 
 | 产物 | 路径 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| NSIS 安装包 | `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe` | 2,552,728 B（2.43 MiB） | `11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd` |
-| MSI 安装包 | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi` | 3,776,512 B（3.60 MiB） | `07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa` |
-| 桌面 exe | `apps\desktop\src-tauri\target\release\image-viewer-desktop.exe` | 11,162,112 B（10.64 MiB） | `c169ea173accabb33232e1df3d6805d12c730071d6d0f01170b04f5ecfc8b6af` |
-| CLI exe | `target\release\image-viewer.exe` | 2,354,688 B（2.25 MiB） | `3b4a78008fb999d71270e56e4100ad72c2d97e054bc95108e5dbc77a8735b30f` |
+| NSIS 安装包 | `apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.1.0_x64-setup.exe` | 2,683,529 B（2.56 MiB） | `ab02cfe69559da4c4ad776691093188a2830a7a51fa99a708f2da6971607faff` |
+| MSI 安装包 | `apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.1.0_x64_en-US.msi` | 4,026,368 B（3.84 MiB） | `f72ab4c13005ca71cce331d7b1a7efd8d67cdf0dda5c42ea8c72ac7ab947e126` |
+| 桌面 exe | `apps\desktop\src-tauri\target\release\image-viewer-desktop.exe` | 11,735,040 B（11.19 MiB） | `422cec01a1aa226ecd8491fcf65008f7744dd012c13dc1ea1c547611b0c41c58` |
+| CLI exe | `target\release\image-viewer.exe` | 2,354,688 B（2.25 MiB） | `d5d0f3de4e8f512b1a7159d9629cea14f525d11322cf2c3eba1d57e5768ba270` |
+| Skill ZIP | `image-viewer-skill-1.1.0.zip` | 18,073 B（17.65 KiB） | `430133fb07d2112252acdf3378e313c188afd01927226bbba957eb2e954be2bd` |
+| `SHA256SUMS.txt` | `SHA256SUMS.txt` | 624 B | `f372a97e4feb4c43867056824bbda5f645f90eb0d0b5020dac1f16aac53ef88d` |
 
-四条哈希与 `SHA256SUMS.txt`（`scripts\release-hashes.ps1` 生成）逐条一致。本构建的 MSI ProductCode 为 `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`，MSI 与 NSIS 均通过 `cargo build --release` 后的桌面构建打包。
+前五行与 `SHA256SUMS.txt`（`scripts\release-hashes.ps1` 生成）逐条一致；Skill ZIP 含 7 个文件，顶层目录为 `image-viewer/`。本构建的 MSI ProductCode 为 `{3A52C030-66B0-4126-969B-1C1A8E870B0F}`。GitHub 会把资产名中的空格规范成点号，下载文件名可能显示为 `Image.Viewer_1.1.0_x64-setup.exe` 与 `Image.Viewer_1.1.0_x64_en-US.msi`。
 
-2026-12-03 的 1.0.0 构建仍留在 bundle 目录（NSIS 2,555,562 B、`adf3379f…`；MSI 3,776,512 B、`9da18b60…`），仅作历史记录，不再代表当前代码。1.0.0 与 1.0.1 的 MSI 大小相同但哈希不同，不能凭大小判断版本。
+1.0.1 的历史产物仍在 bundle 目录：NSIS 2,552,728 B、`11b54737…`；MSI 3,776,512 B、`07c5b8a2…`；桌面 exe 11,162,112 B、`c169ea17…`；CLI 2,354,688 B、`3b4a7800…`。这些只代表上一个版本。
+
+### 2.2 1.1.0 构建与安装冒烟（完成，未发布）
+
+2026-12-05 已把四处声明、`package-lock.json`、`App.tsx` 版本占位、`tool.json`、Skill 版本示例与 `release-hashes.ps1` 注释升为 1.1.0。两个 `Cargo.lock` 已由宿主机构建回写，`image-core` / `image-scanner` / `thumbnail-engine` / `image-viewer-cli` / `image-viewer-desktop` 均为 1.1.0。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 版本一致性 | `node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.1.0.` |
+| 全量测试 | `cargo test` 93/93；Vitest 54/54；`src-tauri` lib 12/12 |
+| 前端构建 | `tsc --noEmit` 与 Vite production build 通过 |
+| CLI 构建 | `cargo build --release` 通过；`target\release\image-viewer.exe --version` 输出 `image-viewer 1.1.0`，退出码 0 |
+| 安装包构建 | `npm run tauri build` 通过，NSIS / MSI 均生成 |
+| 哈希清单 | `release-hashes.ps1` 退出码 0，`SHA256SUMS.txt` 5 条 |
+| Skill 契约自检 | `verify-skill.ps1`：`ALL PASS (78/78)` |
+| NSIS 安装 | `/S` 退出码 0；安装到 `%LOCALAPPDATA%\Image Viewer`，主程序 ProductVersion 1.1.0；HKCU ARP 一条、版本 1.1.0 |
+| 功能冒烟 | 从安装版打开 `%TEMP%\image-viewer-smoke`，大图预览顺时针旋转一次后标题显示 `↻ 90°`；剪贴板图片粘贴成功，预览显示 `剪贴板图片 — 640×480` |
+| 卸载清场 | `/S` 退出码 0；安装目录不存在、HKCU ARP 0、进程 0；卸载留下的仅默认安装路径键已手工删除，父键不存在；剪贴板测试缓存已删除 |
+
+本节只覆盖单次全新安装冒烟，没有重跑 1.0.1 → 1.1.0 的 NSIS/MSI 跨版本升级和整套安装生命周期；安装器配置沿用 1.0.1，不把“未重跑”写成“无需测试”。
 
 ---
 
@@ -111,7 +132,7 @@ cargo tree -p image-viewer-cli | Select-String tauri
 node scripts\check-versions.mjs
 ```
 
-预期打印四处声明并输出 `OK: 4 declarations agree on <当前版本>.`（2026-12-04 为 `1.0.1`）；不一致时列出冲突版本并退出 1。脚本已在 Linux 沙箱的 Node 22 上跑过（一致与不一致两种输入），升版后复跑输出 `OK: 4 declarations agree on 1.0.1.`。
+预期打印四处声明并输出 `OK: 4 declarations agree on <当前版本>.`（2026-12-05 为 `1.1.0`）；不一致时列出冲突版本并退出 1。脚本已在 Linux 沙箱的 Node 22 上跑过（一致与不一致两种输入），1.1.0 升版后复跑输出 `OK: 4 declarations agree on 1.1.0.`。
 
 Skill 契约自检（先 `cargo build --release`）：
 
@@ -195,11 +216,11 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
 - `--verbose` 写 stderr；`--quiet` 压制 verbose。
 - 中文与空格文件名扫描。
 
-### 4.6 桌面前端（44）
+### 4.6 桌面前端（54）
 
 - `virtualize`：列数、最小一列、随窗口变宽增长、列块居中、余量均分、溢出回退、行数向上取整、行高、内容高度（无尾部 gap）、空表仍留边距、可见行范围与 overscan、滚动位移、尾部裁剪、行到索引映射。
 - `sortFilter`：空筛选、格式筛选、最小宽高、大小区间、名称升降序、按大小与宽度数值排序、缺失 mtime 视为最早、不修改输入、先筛后排。
-- `zoom`：10%–800% 钳制、非有限值回退、适应窗口受较紧轴限制、零尺寸防护、鼠标锚点保持、最大/最小钳制、步进缩放。
+- `zoom`：10%–800% 钳制、非有限值回退、适应窗口受较紧轴限制、零尺寸防护、鼠标锚点保持、最大/最小钳制、步进缩放；视角旋转的角度归一化、90° 增量、旋转后宽高交换、按旋转包围盒适应、保持缩放并清空平移、角度标记。
 - `infoFields`：字节/KB/MB、异常输入、宽高拼接、字段顺序、文件名提取、缺失 mtime 与动画状态、两种斜杠、父目录、盘符根、裸文件名。
 
 ### 4.7 一致性（3）
@@ -209,6 +230,10 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-skill.ps1
 - `error_codes_match_cli_contract`：`FILE_NOT_FOUND`、`PATH_NOT_DIRECTORY`。
 
 这些测试直接调用阻塞命令体，不启动 Tauri 运行时或窗口。
+
+### 4.8 桌面剪贴板（9）
+
+`src-tauri/src/clipboard.rs` 的内联测试，不依赖真实剪贴板：PNG 编码后 alpha 往返；101 MP 与单边 30001 px 拒绝、99,990,000 px 通过；32 位 BI_RGB DIB 解码为不透明；BITMAPV5HEADER 解析；同内容去重；21 项保留为 20；按字节预算淘汰；清空计数；`clip-` 文件名时间戳格式。
 
 ---
 
@@ -513,6 +538,8 @@ Wrote C:\Users\xheih\AppData\Local\Temp\SHA256SUMS-1.0.1.txt with 3 entries (ver
 附注：1.0.1 MSI 与 1.0.0 MSI 大小同为 3,776,512 B，但哈希不同（`99aa3efe…` vs `9da18b60…`）。版本字符串等长，不能凭文件大小判断是哪个版本。
 
 **1.0.1 重建后复跑（2026-12-04）：** 上面记录的是升级测试产物（当时还没有 1.0.1 的 NSIS）。修复版重建后再次运行 `release-hashes.ps1`，四条产物齐全、退出码 0，写出仓库根 `SHA256SUMS.txt`；值见 §2.1（NSIS `11b54737…`、MSI `07c5b8a2…`、桌面 exe `c169ea17…`、CLI `3b4a7800…`），不再有 NSIS 缺失警告。
+
+**1.1.0 发布清单扩展（2026-12-05）：** Skill ZIP 也纳入发布资产后，脚本清单从 4 条扩展到 5 条；`image-viewer-skill-1.1.0.zip` 位于仓库根并由 `.gitignore` 排除。退出码 0，5 条哈希写出 `SHA256SUMS.txt`，值见 §2.1。
 
 ### 5.8 NSIS 与 MSI 共存 A 轮：先装 NSIS 再装 MSI（2026-12-04）
 
@@ -872,7 +899,7 @@ CACHE_BYTES=28795606
 
 ### 5.16 从剪贴板打开（SPEC_V1.2 §3，2026-12-05）
 
-**对象：** 当前工作区，版本声明仍为 1.0.1。已完成 Windows 宿主机编译、自动化与 §3.5 手工验收；该功能尚未发布。
+**对象：** 当前工作区。验收时版本声明为 1.0.1；2026-12-05 已随发布准备升为 1.1.0（与旋转合并发布）。已完成 Windows 宿主机编译、自动化与 §3.5 手工验收。
 
 **实现：**
 
@@ -920,7 +947,7 @@ npm run build
 | `clear_cache` | 使用隔离 `IMAGE_VIEWER_CACHE_DIR`；清理前 20 个缩略图 + 2 个剪贴板文件，共 22 个；点击后两处文件数均 0，状态栏显示“已清理 22 个缓存文件”，目录浏览仍正常 |
 | 输入框粘贴 | 剪贴板同时含 PNG 与文本 `640`；在筛选数值框按 `Ctrl+V`，值变为 640、命中 145→21，未打开剪贴板预览，缓存文件数不变 |
 
-**判定：** 自动化与 §3.5 手工功能路径通过。截图工具覆盖层本身未由自动化拖选，但“在 Snipping Tool 中复制图片 → 应用粘贴”来源已完成端到端验证。版本号与 README 的 V1.0 范围声明仍保持不变。
+**判定：** 自动化与 §3.5 手工功能路径通过。截图工具覆盖层本身未由自动化拖选，但“在 Snipping Tool 中复制图片 → 应用粘贴”来源已完成端到端验证。1.1.0 发布构建前的版本号与范围声明已按 SPEC_V1.2 §5 更新；安装包与安装冒烟见 §2.2。
 
 ---
 
@@ -1033,7 +1060,7 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 
 | 项目 | 状态 |
 | --- | --- |
-| Rust 93 测试 | 通过（2026-12-04 宿主机实测；含新增 3 个路径用例） |
+| Rust 93 测试 | 通过（2026-12-05 1.1.0 宿主机实测；含 3 个路径用例） |
 | Vitest 54 | 通过（2026-12-05 宿主机实测；含旋转 19） |
 | parity + clipboard 12 | 通过（2026-12-05 宿主机实测；3 parity + 9 clipboard） |
 | `npm run build` | 通过（2026-12-05 宿主机实测） |
@@ -1041,7 +1068,8 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 性能实测 | 完成（单机、有乐观值） |
 | 只读抽样验证 | 通过（3 个抽样文件） |
 | 权限拒绝 | 部分（一次手工记录，无自动化） |
-| 安装包构建（NSIS / MSI） | 通过（2026-12-04 重建 1.0.1；产物见 §2.1） |
+| 安装包构建（NSIS / MSI） | 通过（2026-12-05 构建 1.1.0；产物见 §2.1，安装冒烟见 §2.2） |
+| 1.1.0 NSIS 全新安装冒烟 | 通过：退出码 0、版本 1.1.0、旋转 `↻ 90°`、剪贴板 `640×480`；卸载与清场通过（§2.2） |
 | NSIS 安装 / 启动 / `open` 回归 | 通过（2026-12-03 首次；2026-12-04 重装复核，见 §5.3） |
 | NSIS 交互安装：SmartScreen / UAC / 向导 | 通过（1.0.1，2026-12-04，见 §5.11：首次有 SmartScreen、无 UAC、默认 per-user 路径、同哈希第二次无 SmartScreen） |
 | NSIS 卸载（交互） | 通过（2026-12-04，见 §5.2；缓存保留 26.4 MB） |
@@ -1057,8 +1085,8 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | 应用运行中卸载 | 部分通过（Install 清单 §7 F5，见 §5.12）：两轮复跑；无单独运行中警告，确认页/进度页文案与按钮已读取；第一轮进程日志记录应用 1→0、卸载器退出码 0；卸载后目录 / ARP / 快捷方式清理、进程 0、无半删目录，`open` → `APP_NOT_FOUND`/2；精确点击时刻与有效截图未采集 |
 | 多用户 NSIS per-user（标准用户 / 中文用户名） | 通过（§5.13）：`ivtest` 与 `测试用户` 下 `/S` 退出码 0、产物与版本正确、HKCU ARP 1 条、快捷方式各 1、`open` success |
 | K3 标准用户装 MSI | 跳过（交互证据不再补测）：批准分支已实测——装到 `C:\Program Files\Image Viewer`、HKLM ARP 1 条、未被 NSIS 用户副本带偏；UAC 文案与取消分支按 2026-12-04 决定不采集（§5.13） |
-| 预览视图旋转（SPEC_V1.2 §2） | 通过（未发布）：Vitest 54/54、TypeScript/Vite build 通过；90° 适应 115%、原始尺寸 100%、切图/R 复位、原图 SHA/mtime 不变、信息面板不变、网格快捷键无副作用（§5.15） |
-| 从剪贴板打开（SPEC_V1.2 §3） | 通过（未发布）：Rust 12/12、Vitest 54/54、build 通过；Snipping Tool 与浏览器复制、透明 alpha、空剪贴板、超限、Esc/滚动恢复、剪贴板不变、清理缓存、输入框文本粘贴均实测（§5.16） |
+| 预览视图旋转（SPEC_V1.2 §2） | 通过（随 1.1.0 发布）：Vitest 54/54、TypeScript/Vite build 通过；90° 适应 115%、原始尺寸 100%、切图/R 复位、原图 SHA/mtime 不变、信息面板不变、网格快捷键无副作用（§5.15） |
+| 从剪贴板打开（SPEC_V1.2 §3） | 通过（随 1.1.0 发布）：Rust 12/12、Vitest 54/54、build 通过；Snipping Tool 与浏览器复制、透明 alpha、空剪贴板、超限、Esc/滚动恢复、剪贴板不变、清理缓存、输入框文本粘贴均实测（§5.16） |
 | M1 磁盘空间不足 | 跳过：人为占满系统盘风险高于收益；安装器不预检空间，包体约 3.8 MB（§5.14） |
 | M2 包路径含中文/空格 | 通过（§5.14）：NSIS 与 MSI 安装/卸载退出码均 0，版本 1.0.1，安装目标不变 |
 | M4 断网安装 | 通过（§5.14）：WLAN/WSL 禁用、Tailscale 停止且外网探测超时；NSIS 安装 0，应用进程在 0.29 s 内出现（窗口可交互时间未测量），网络随后恢复 |
@@ -1069,10 +1097,11 @@ image-viewer contact-sheet "$env:TEMP\image-viewer-smoke" --output "$env:TEMP\iv
 | Agent Skill 全链路 | 通过（Codex 真实调用 2026-12-04，见 §9.2；契约自检 78/78） |
 | UI E2E | 未测试（V1.0 范围外） |
 | 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
-| 发布校验脚本 `release-hashes.ps1` | 通过（2026-12-04 宿主机，退出码 0；3 条哈希、1 条 NSIS 缺失警告；修复 PS 5.1 绝对路径拼接 bug 后复跑，见 §5.7） |
+| 发布校验脚本 `release-hashes.ps1` | 通过（2026-12-05 在 1.1.0 上退出码 0，5 条哈希，含 Skill ZIP；历史修复记录见 §5.7） |
 | NSIS+MSI 共存（修复前 1.0.0，A 轮 NSIS→MSI） | 已记录（存在风险）：MSI 落到用户目录；卸载 NSIS 连带删主程序，HKLM 登记残留，`open` → `APP_NOT_FOUND`，修复可补回（§5.8） |
 | NSIS+MSI 共存（修复前 1.0.0，B 轮 MSI→NSIS） | 已记录：两份真并存，ARP / 快捷方式两套；`open` 先命中用户目录，卸载 NSIS 后走 Program Files；双向交叉卸载无连带删除；残键不迁移已装 MSI（§5.9） |
 | 共存问题修复（MSI 不继承 NSIS 目录） | 通过（1.0.1，2026-12-04）：A 轮 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后主程序哈希不变、`open` 走 PROGRAMFILES；B 轮交叉卸载无连带删除；清场干净（§5.10） |
 | 共存卸载时点 ARP 补采样 | 通过（2026-12-04，管理员账户单机）：卸 NSIS 后、卸 MSI 前 HKLM ARP 1 条、`InstallLocation=C:\Program Files\Image Viewer\`、Program Files 主程序在、用户目录不在；随后卸 MSI 清场；非重跑多用户流程（§5.13） |
-| 版本 1.0.1 | 通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 九次已登记 Actions 运行：run #1–#4、#6、#8、#11、#16、#17；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更与发布标签目标按实际运行登记） |
+| 版本 1.0.1 | 历史通过：四处声明、两个 `Cargo.lock`、`tool.json` 与 `check-versions` 一致 |
+| 版本 1.1.0 | 通过：四处声明、两个 `Cargo.lock`、`package-lock`、`tool.json` 与 `check-versions` 一致；安装包与 CLI 版本 1.1.0 |
+| CI（依赖树 / 测试 / 版本） | 通过（十一次已登记 Actions 运行：run #1–#4、#6、#8、#11、#16、#17、#26、#28；`rust` / `frontend` / `versions` 均全绿，见 §9.1；纯文档提交不逐条登记，仓库配置变更与发布标签目标按实际运行登记） |

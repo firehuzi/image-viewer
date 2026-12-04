@@ -63,7 +63,7 @@ export default function App() {
   const [clipboardItem, setClipboardItem] = useState<ImageItem | null>(null);
   const [clipboardBusy, setClipboardBusy] = useState(false);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
-  const [version, setVersion] = useState("1.0.1");
+  const [version, setVersion] = useState("1.1.0");
 
   const filtered = useMemo(() => {
     if (!data) return [];

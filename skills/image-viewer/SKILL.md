@@ -17,7 +17,7 @@ description: 用本地 image-viewer CLI 扫描图片目录、读取单张图片�
 image-viewer --version
 ```
 
-- 退出码 0，且 stdout 形如 `image-viewer 1.0.1` → 可以继续。
+- 退出码 0，且 stdout 形如 `image-viewer 1.1.0` → 可以继续。
 - 命令不存在或退出码非 0 → 直接报告"本机未安装 image-viewer"，然后停止。
 
 不要猜测安装路径，不要改写命令名，也不要用仓库里的 `cargo run` 顶替——除非用户明确要求。

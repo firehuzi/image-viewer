@@ -1,22 +1,22 @@
-# 交接文件 — Image Viewer（1.0.1 已构建；共存修复通过 A/B 复测）
+# 交接文件 — Image Viewer（1.1.0 已构建并冒烟；待提交与发布）
 
-**日期：** 2026-12-04
+**日期：** 2026-12-05
 **项目路径：** `D:\Projects\MicroToolsLab\image-viewer`
 **产品线：** Micro Tools Lab（刃研社旗下）
-**版本：** 1.0.1（代码与安装包，2026-12-04 重建并复测；`SHA256SUMS.txt` 已生成）
+**版本：** 1.1.0（代码、两个 `Cargo.lock` 与安装包已构建并冒烟；尚未提交、打标签或发布。1.0.1 为上一个已发布版本）
 **唯一实现依据：** `docs/SPEC_V1.1.md`
-**当前文档：** `README.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`SECURITY.md`、`TESTING.md`、`REPORT_V1.0.md`
+**当前文档：** `README.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`SECURITY.md`、`TESTING.md`、`REPORT_V1.0.md`、`RELEASE_NOTES_v1.1.0.md`
 
 > `HANDOFF_GIT_CI.md` 是历史任务书，已过期，不要当现状读。
 
 ## 当前交接点（先读这五条）
 
-1. **1.0.1 已构建，四处声明与两个 `Cargo.lock` 一致**（根 `Cargo.toml`、`apps/desktop/package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`）；`node scripts/check-versions.mjs` 输出 `OK: 4 declarations agree on 1.0.1.`；`tool.json` 已改为 1.0.1 / released。
+1. **1.1.0 已构建并通过安装冒烟，尚未提交或发布。** 四处声明、两个 `Cargo.lock`、`package-lock.json`、`App.tsx` 版本占位、`tool.json`（1.1.0 / released）与 Skill 示例均为 1.1.0；`check-versions` 通过。NSIS、MSI、桌面主程序、CLI 与 Skill ZIP 已生成，`SHA256SUMS.txt` 5 条；大小、哈希和 MSI ProductCode 见 `TESTING.md` §2.1。Release 尚未创建。
 2. **共存修复已构建，并在 1.0.1 上通过 A/B 复测。** 先 NSIS 后 MSI 时 `INSTALLDIR=C:\Program Files\Image Viewer\`、卸载 NSIS 后 MSI 主程序哈希不变、`open` 走 `PROGRAMFILES`；先 MSI 后 NSIS 时两份真并存、交叉卸载无连带删除（`TESTING.md` §5.10）。
-3. **全套测试已在 1.0.1 构建后重跑**：`cargo test` 93/93、`npm run test` 44/44、parity 3/3、`verify-skill.ps1` 78/78；`SHA256SUMS.txt` 四条哈希与产物一致。
-4. **当前机器已回到未安装状态（2026-12-04 M/J 后终检）**：`%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 与 `C:\Program Files\Image Viewer` 均不存在，ARP 0 条，Image Viewer 快捷方式 0，应用进程 0；`open` 返回 `APP_NOT_FOUND`、退出码 2。`HKCU\Software\Micro Tools Lab\Image Viewer` 与父键均不存在；缓存保留 6,080 文件 / 28,957,450 B。临时账户 `ivtest`、`测试用户` 及对应 `Win32_UserProfile` 已删除。安装、卸载、多用户与 M/J 记录见 `TESTING.md` §5.11–§5.14。
+3. **1.1.0 全套测试与构建通过**：`cargo test` 93/93、Vitest 54/54、`src-tauri` lib 12/12、TypeScript/Vite build、`cargo build --release`、`npm run tauri build`、`verify-skill.ps1` 78/78 全部通过；CLI 自报 `image-viewer 1.1.0`。1.1.0 的 5 条哈希与产物一致。
+4. **1.1.0 安装冒烟完成后已清场**：NSIS `/S` 安装退出码 0，安装版主程序 ProductVersion 与 HKCU ARP 均为 1.1.0；旋转显示 `↻ 90°`，剪贴板图片粘贴为 `640×480`。卸载 `/S` 退出码 0，`%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 与 `C:\Program Files\Image Viewer` 均不存在，ARP 0 条，应用进程 0。NSIS 留下的默认路径键已手工删除，`HKCU\Software\Micro Tools Lab\Image Viewer` 与父键均不存在；剪贴板测试缓存已删除。跨版本 1.0.1 → 1.1.0 升级未重跑。
 5. **1.0.1 已公开发布，`v1.0.1` 标签指向 `afa7ae9`。** Release 含 5 个资产，已从匿名下载地址重新下载并核对大小与 SHA-256；发布提交的分支/标签运行 #16、#17 与纯文档提交 `948c1d3` 的 run #18 三个 job 全绿。预览旋转代码提交 `53674e1` 的 run #26 三个 job 全绿。实际 HEAD 以 `git log -1` 为准；CI 口径见 `TESTING.md` §9.1。
-6. **旋转与剪贴板功能均已完成验收（2026-12-05，未发布）。** M1 旋转提交 `53674e1`，CI run #26 三个 job 全绿并登记在 `6fa9dab`。剪贴板已提交 `a05fb02`，CI run #28 三个 job 全绿：Rust `cargo test --lib` 12/12、Vitest 54/54、TypeScript/Vite build 均通过；SPEC §3.5 手工 8 条已执行，Snipping Tool 与浏览器“复制图片”、透明 alpha、空剪贴板、超限拒绝、Esc/滚动恢复、剪贴板不变、隔离缓存清理与输入框文本粘贴已记录在 `TESTING.md` §5.16。
+6. **旋转与剪贴板功能均已完成验收，合并随 1.1.0 发布。** M1 旋转提交 `53674e1`，CI run #26 三个 job 全绿并登记在 `6fa9dab`。剪贴板已提交 `a05fb02`，CI run #28 三个 job 全绿：Rust `cargo test --lib` 12/12、Vitest 54/54、TypeScript/Vite build 均通过；SPEC §3.5 手工 8 条已执行，Snipping Tool 与浏览器“复制图片”、透明 alpha、空剪贴板、超限拒绝、Esc/滚动恢复、剪贴板不变、隔离缓存清理与输入框文本粘贴已记录在 `TESTING.md` §5.16。记录提交 `edb7323` 后 HEAD=origin/main。版本决策：**不拆 1.1.0 / 1.2.0，一次发布、一次安装冒烟**；冒烟已完成（2026-12-05）。
 
 **发布状态（2026-12-04）：** GitHub 仓库已转为公开；[`v1.0.1` Release](https://github.com/firehuzi/image-viewer/releases/tag/v1.0.1) 已发布，包含 NSIS、MSI、独立 CLI、Skill ZIP 与 `SHA256SUMS.txt` 五个资产。Release 准备提交 `4831fd1` 的 CI run #14 三个 job 全绿；最终标签目标 `afa7ae9` 的分支/标签运行 #16、#17 也全绿。
 
@@ -34,8 +34,8 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 ## 1. 当前状态
 
-- **交接基线：** `v1.0.1` 标签指向 `afa7ae9 Align v1.0.1 release assets and skill version`，仓库已转为公开（`https://github.com/firehuzi/image-viewer`）；其后 `948c1d3`（路径记录约定）、`a7c8ec9`（多用户验证与发布 CI 记录）、`8900bb3`（对齐 CI 登记汇总）、`4572041`（披露界面语言支持）、`bf2994d`（F5/K3 记录）、`70087c9`（K3 跳过与 ARP 时点）、`53674e1`（SPEC_V1.2 和预览旋转实现）、`6fa9dab`（记录 run #26）与 `a05fb02`（从剪贴板打开实现）为后续提交，具体 HEAD 以 `git log -1` 为准；当前工作区应干净。
-- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）→ `4178eb1`（1.0.1 构建、WiX 模板、`SHA256SUMS.txt` 与文档）→ `efdbd0b`（记录 run #8）→ `5fadc2a`（记录 efdbd0b）→ `dfc69e4`（安装验收文档、运行中卸载记录与 `.gitattributes`）→ `c24b2f8`（记录 run #11）→ `b5345dc`（刷新交接基线）→ `4831fd1`（Release 准备）→ `afa7ae9`（对齐 Release 资产名与 Skill 版本，打 `v1.0.1`）→ `948c1d3`（路径记录约定）→ `a7c8ec9`（多用户验证与发布 CI 记录）→ `8900bb3`（对齐 CI 登记汇总）→ `4572041`（披露界面语言支持）→ `bf2994d`（F5/K3 记录）→ `70087c9`（K3 跳过与 ARP 时点）→ `53674e1`（SPEC_V1.2 和预览旋转实现）→ `6fa9dab`（记录 run #26）→ `a05fb02`（从剪贴板打开实现）。
+- **交接基线：** `v1.0.1` 标签指向 `afa7ae9 Align v1.0.1 release assets and skill version`，仓库已转为公开（`https://github.com/firehuzi/image-viewer`）；其后 `948c1d3`（路径记录约定）、`a7c8ec9`（多用户验证与发布 CI 记录）、`8900bb3`（对齐 CI 登记汇总）、`4572041`（披露界面语言支持）、`bf2994d`（F5/K3 记录）、`70087c9`（K3 跳过与 ARP 时点）、`53674e1`（SPEC_V1.2 和预览旋转实现）、`6fa9dab`（记录 run #26）、`a05fb02`（从剪贴板打开实现）与 `edb7323`（记录 run #28）为后续提交，具体 HEAD 以 `git log -1` 为准；1.1.0 发布准备的版本、锁文件、产物与文档改动尚未提交。
+- **提交链：** `c2e6d36`（首次，141 文件）→ `8549614` → `d530a0a` → `be573e0` → `5c159f5`（冻结 CI 逐条登记）→ `27dcc2d`（Skill 契约自检）→ `5bae8c6`（真实调用记录）→ `4178eb1`（1.0.1 构建、WiX 模板、`SHA256SUMS.txt` 与文档）→ `efdbd0b`（记录 run #8）→ `5fadc2a`（记录 efdbd0b）→ `dfc69e4`（安装验收文档、运行中卸载记录与 `.gitattributes`）→ `c24b2f8`（记录 run #11）→ `b5345dc`（刷新交接基线）→ `4831fd1`（Release 准备）→ `afa7ae9`（对齐 Release 资产名与 Skill 版本，打 `v1.0.1`）→ `948c1d3`（路径记录约定）→ `a7c8ec9`（多用户验证与发布 CI 记录）→ `8900bb3`（对齐 CI 登记汇总）→ `4572041`（披露界面语言支持）→ `bf2994d`（F5/K3 记录）→ `70087c9`（K3 跳过与 ARP 时点）→ `53674e1`（SPEC_V1.2 和预览旋转实现）→ `6fa9dab`（记录 run #26）→ `a05fb02`（从剪贴板打开实现）→ `edb7323`（记录 run #28）。
 - **`4178eb1` 的内容：**
   - 文档：`HANDOFF.md`、`TESTING.md`、`README.md`、`REPORT_V1.0.md`、`SECURITY.md`、`ARCHITECTURE.md`、`CLI_REFERENCE.md`、`docs/ACCEPTANCE_INSTALL.md`、`docs/SPEC_V1.1.md`（§2.1）。
   - 新增：`scripts/release-hashes.ps1`、`apps/desktop/src-tauri/wix/main.wxs`、`SHA256SUMS.txt`。
@@ -68,7 +68,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 | 6 QA / 性能 | 完成 | 性能实测、只读抽样、权限手检 |
 | 7 交付 | 完成（签名除外） | 打包、NSIS 安装、`open` 回归、文档/报告、git、GitHub、CI、Skill 验证；剩余见 §8 |
 | 8 1.0.1 共存修复 | 完成（复测通过） | 自定义 WiX 模板已构建；1.0.1 A/B 复测：先 NSIS 后 MSI 的 `INSTALLDIR` 为 `C:\Program Files\Image Viewer\`，卸载 NSIS 不动 MSI 主程序（`TESTING.md` §5.10） |
-| 9 SPEC_V1.2 功能线 | 完成（未发布） | M1 预览旋转已提交并验收（§5.15）；M2 从剪贴板打开已提交 `a05fb02`，Rust 12/12、Vitest 54/54、build、手工 8 项与 CI run #28 全部通过（§5.16） |
+| 9 SPEC_V1.2 功能线 | 完成（1.1.0 待发布） | M1 预览旋转已提交并验收（§5.15）；M2 从剪贴板打开已提交 `a05fb02`，Rust 12/12、Vitest 54/54、build、手工 8 项与 CI run #28 全部通过（§5.16）；两功能合并为 1.1.0，安装包、哈希与冒烟已完成（`TESTING.md` §2.2） |
 
 ### 安装生命周期验收（2026-12-04，F5 部分通过；K3 交互证据、M1、`/D` 跳过）
 
@@ -93,7 +93,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 **关键发现：** NSIS 安装时会把 `$INSTDIR` 写进 `HKCU\Software\Micro Tools Lab\Image Viewer` 的**默认值**（卸载时只有勾选"删除应用数据"才清）；MSI 的 WiX 模板按序搜索 NSIS 默认值与 MSI 的 `InstallDir`，最后命中者生效。先 NSIS 后 MSI 会导致"机器级登记 + 用户目录文件"，卸载 NSIS 还会删掉共用的主程序。详见 §9 第 15 条与 `TESTING.md` §5.6、§5.8。已按 SPEC §2.1 用自定义模板切断这条继承，1.0.1 A/B 复测确认修复生效（`TESTING.md` §5.10）。
 
-**下一步（接手即做）：** 旋转与剪贴板均已提交、验收并登记 CI（run #26、#28）；下一步进入发布准备时统一决定 1.1.0 / 1.2.0 的版本号、README 范围声明与发布说明，不要提前宣称当前 1.0.1 Release 已包含这两项功能。安装验收的安装、卸载、共存、多用户、异常边界与启动/关联项已收口；维护公开 Release 的下载链接与哈希（2026-12-04 已用 API `digest` 复核五个资产，大小与 SHA-256 全部与本地一致）。F5 核心行为、SmartScreen / UAC / 向导页观察与多用户主路径均已完成（§5.11–§5.14）；`/D`、K3 交互证据与 M1 已决定跳过，不要重开。发布校验脚本已于 2026-12-04 在 1.0.1 产物上复跑通过（§5.7、§5.10）。
+**下一步（接手即做）：** 提交 1.1.0 版本、锁文件、安装包哈希与文档改动；推送后登记含代码/版本变更的 CI 运行，再打 `v1.1.0` 标签并创建 Release，上传 NSIS、MSI、CLI、Skill ZIP 与 `SHA256SUMS.txt`。**Release 创建前不要宣称 1.1.0 已发布，也不要更新已有 v1.0.1 Release。** 安装验收的安装、卸载、共存、多用户、异常边界与启动/关联项已收口；本轮只做 1.1.0 全新安装冒烟，没有重跑 1.0.1 → 1.1.0 跨版本升级。F5 核心行为、SmartScreen / UAC / 向导页观察与多用户主路径均已完成（§5.11–§5.14）；`/D`、K3 交互证据与 M1 已决定跳过，不要重开。发布校验脚本本轮已生成 5 条哈希。
 
 ### 最近改动（按时间）
 
@@ -130,7 +130,7 @@ V1.0 已可用并完成交付；`open` 冷启动与单实例转发已回归；gi
 
 ```text
 image-viewer/
-├── Cargo.toml                  workspace 1.0.1; exclude = ["apps/desktop/src-tauri"]
+├── Cargo.toml                  workspace 1.1.0; exclude = ["apps/desktop/src-tauri"]
 ├── crates/
 │   ├── image-core/             26 tests（time 4 + header 18 + info 4）
 │   ├── image-scanner/          13 tests（含 Windows junction）
@@ -187,13 +187,13 @@ cargo test --lib
 
 | 套件 | 结果 | 备注 |
 | --- | --- | --- |
-| `cargo test` | 93 通过 | 2026-12-04 1.0.1 构建后宿主机；含 3 个路径用例 |
+| `cargo test` | 93 通过 | 2026-12-05 1.1.0 构建后宿主机；含 3 个路径用例 |
 | Vitest | 54 通过 | 2026-12-05 宿主机构建剪贴板后复跑；含旋转 19 |
 | parity + clipboard `cargo test --lib` | 12 通过 | 2026-12-05 宿主机；3 个 parity + 9 个 clipboard |
 | `npm run build` | 通过 | `tsc --noEmit && vite build` |
 | 手工冒烟 | 9/9 | 目测，非 E2E |
-| 打包 | NSIS + MSI | 2026-12-04 1.0.1（2,552,728 / 3,776,512 B） |
-| NSIS 安装 / 启动 | 通过 | per-user；2026-12-04 1.0.1 安装于 A/B 复测；更早的 1.0.0 复核见 `TESTING.md` §5.3 |
+| 打包 | NSIS + MSI | 2026-12-05 1.1.0（2,683,529 / 4,026,368 B）；CLI 2,354,688 B；Skill ZIP 18,073 B |
+| NSIS 安装 / 启动 | 通过 | per-user；2026-12-05 1.1.0 全新安装冒烟通过；更早的 1.0.0 / 1.0.1 安装记录见 `TESTING.md` §5.3、§5.10 |
 | `open` 冷启动 / 单实例转发 | 通过 | 0→1；再次调用进程数保持 1，窗口置前并切图；1.0.1 A/B 中优先级正确 |
 | NSIS 卸载（交互） | 通过 | 2026-12-04：目录 / ARP / 快捷方式清理；缓存保留；`open` → `APP_NOT_FOUND`、退出码 2（`TESTING.md` §5.2） |
 | 同版本维护安装 | 已测 | 运行中会提示并拒绝继续；关闭应用后完成，ARP 一条、无重复、`open` 正常（`TESTING.md` §5.4） |
@@ -202,27 +202,29 @@ cargo test --lib
 | MSI 卸载 | 通过 | 2026-12-04：退出码 0；目录、ARP、HKCU 父子键、快捷方式清理；缓存保留；`open` → `APP_NOT_FOUND`、退出码 2、进程数 0（§5.6） |
 | MSI 修复 | 通过 | 2026-12-04：重装后 `/fvomus` 退出码 0；目录 / ARP 不变；主程序 mtime 未变；改名后重跑可补回主程序（§5.6 补回实验） |
 | MSI 升级（1.0.0→1.0.1） | 通过 | 2026-12-04：1.0.1 覆盖安装退出码 0；ARP 一条 1.0.1；旧 ProductCode 消失；无并存（§5.6） |
-| 发布校验脚本 | 通过 | 2026-12-04 在 1.0.1 上复跑，退出码 0、四条哈希，`SHA256SUMS.txt` 与产物一致；修 `Join-Path` 绝对路径 bug 的记录见 `TESTING.md` §5.7 |
+| 发布校验脚本 | 通过 | 2026-12-05 在 1.1.0 上运行，退出码 0、五条哈希，`SHA256SUMS.txt` 与产物一致；历史修复记录见 `TESTING.md` §5.7 |
 | NSIS+MSI 共存 A 轮（修复前 1.0.0） | 已记录（风险） | MSI 继承 `InstallDir` 与 NSIS 同目录；卸载 NSIS 删掉共用主程序，HKLM 登记残留，`open` → `APP_NOT_FOUND`（`TESTING.md` §5.8） |
 | NSIS+MSI 共存 B 轮（修复前 1.0.0） | 已记录 | 先 MSI 后 NSIS 两份真并存；ARP / 快捷方式两套；交叉卸载无连带删除（`TESTING.md` §5.9） |
 | 共存修复复测（1.0.1 A/B） | **通过** | A 轮：先 NSIS 后 MSI，`INSTALLDIR=C:\Program Files\Image Viewer\`，卸载 NSIS 后 MSI 主程序哈希 `D10CED4E…` 不变、`open` 走 PROGRAMFILES；B 轮：交叉卸载无连带删除；清场干净（`TESTING.md` §5.10） |
-| 版本 | 1.0.1（代码与产物） | 四处声明 + 两个 `Cargo.lock` + `tool.json` 一致；`check-versions` 通过 |
-| Skill 契约自检 | 78/78 | 2026-12-04 宿主机，`scripts/verify-skill.ps1` |
+| 版本 | 1.1.0（代码与产物） | 四处声明 + 两个 `Cargo.lock` + `package-lock` + `tool.json` 均为 1.1.0，`check-versions` 通过；产物已构建并冒烟 |
+| Skill 契约自检 | 78/78 | 2026-12-05 宿主机，1.1.0 CLI，`scripts/verify-skill.ps1` |
 | Skill 真实调用 | 通过 | Codex，2026-12-04；145 张 → 表内 144，原目录 149 文件未变（`TESTING.md` §9.2） |
 | CI（GitHub Actions） | 通过 | run #1–#4、#6、#8、#11、#16、#17、#26、#28 均全绿，见 `TESTING.md` §9.1 |
 
-打包产物（2026-12-04 1.0.1 构建，哈希见 `SHA256SUMS.txt` 与 `TESTING.md` §2.1；1.0.0 旧包仍在 bundle 目录，仅作历史）：
+打包产物（2026-12-05 的 1.1.0 构建，完整哈希见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`）：
 
 ```text
-apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe   2,552,728 B
-apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi    3,776,512 B
-apps\desktop\src-tauri\target\release\image-viewer-desktop.exe                       11,162,112 B
+apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.1.0_x64-setup.exe   2,683,529 B
+apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.1.0_x64_en-US.msi    4,026,368 B
+apps\desktop\src-tauri\target\release\image-viewer-desktop.exe                       11,735,040 B
 target\release\image-viewer.exe                                                      2,354,688 B
+image-viewer-skill-1.1.0.zip                                                         18,073 B
+SHA256SUMS.txt                                                                       624 B
 ```
 
-当前（2026-12-04 M/J 后终检）机器处于未安装状态：`%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 与 `C:\Program Files\Image Viewer` 均不存在，ARP 0 条，Image Viewer 快捷方式 0，进程 0；缓存保留 6,080 文件 / 28,957,450 B。`HKCU\Software\Micro Tools Lab\Image Viewer` 与父键均不存在。正常安装后的路径：NSIS 为 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`，MSI 为 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。
+当前（2026-12-05 1.1.0 冒烟后清场）机器处于未安装状态：`%LOCALAPPDATA%\Image Viewer`、`%LOCALAPPDATA%\Programs\Image Viewer` 与 `C:\Program Files\Image Viewer` 均不存在，ARP 0 条，Image Viewer 快捷方式 0，进程 0。`HKCU\Software\Micro Tools Lab\Image Viewer` 与父键均不存在；剪贴板测试缓存已删除。正常安装后的路径：NSIS 为 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`，MSI 为 `C:\Program Files\Image Viewer\image-viewer-desktop.exe`。
 
-**注意：** 1.0.1 的 ProductCode 为 `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`（升级测试时的 1.0.1 MSI 是旧模板产物，ProductCode `{28BFC220-…}`，不能与本次修复版混用）。SHA-256 见 `TESTING.md` §2.1。
+**注意：** 1.1.0 MSI ProductCode 为 `{3A52C030-66B0-4126-969B-1C1A8E870B0F}`。1.0.1 修复版为 `{32ECDA96-C6AA-4C60-B77F-AB2F4114BCF1}`；更早的升级测试 MSI 为 `{28BFC220-…}`，不能混用。SHA-256 见 `TESTING.md` §2.1。
 
 性能（release，3 次取最小）：
 
@@ -360,9 +362,9 @@ contact-sheet 100           284.0 ms
 
 ### 8.4 待决定的产品问题（2026-12-04）
 
-- **界面语言与安装器语言不一致（已披露，2026-12-04）。** 桌面 UI 全部中文硬编码，没有 i18n，不跟随系统语言；NSIS 未配置 `languages`（Tauri 默认 `["English"]`），MSI 为 `en-US`；CLI 的帮助与错误消息是英文。中文用户的实际体验是"英文向导 + 中文界面 + 英文 CLI"。已写入 README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文。安装器中文化留待 1.0.2（NSIS `languages: ["SimpChinese","English"]`，MSI `language: ["zh-CN","en-US"]` 会多出一个 `_zh-CN.msi`，需要重构建、重跑安装观察、重记哈希、发新版本）；UI 双语先不做，除非出现明确的英文用户。
+- **界面语言与安装器语言不一致（已披露，2026-12-04）。** 桌面 UI 全部中文硬编码，没有 i18n，不跟随系统语言；NSIS 未配置 `languages`（Tauri 默认 `["English"]`），MSI 为 `en-US`；CLI 的帮助与错误消息是英文。中文用户的实际体验是"英文向导 + 中文界面 + 英文 CLI"。已写入 README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文。安装器中文化留待后续版本（候选 1.2.0；NSIS `languages: ["SimpChinese","English"]`，MSI `language: ["zh-CN","en-US"]` 会多出一个 `_zh-CN.msi`，需要重构建、重跑安装观察、重记哈希、发新版本）；UI 双语先不做，除非出现明确的英文用户。
 - **截图功能已决定不加（2026-12-04）。** 理由：会把"只读浏览器"变成"生产图片的工具"，与 Win+Shift+S 等成熟工具差异化弱，像素正确性无法在 CI 验证，屏幕捕获 API 还会加重未签名包的信任问题。备选是"从剪贴板打开图片"（只读、无新权限），或另立一条 Micro Tools Lab 工具。下一版重新提出前，先回应这三条。
-- **功能线 SPEC 已定稿（2026-12-04，`docs/SPEC_V1.2.md`）。** 两个功能：预览视图旋转（建议随 1.1.0）与从剪贴板打开（建议随 1.2.0）。拍板结论：不做"另存旋转副本"、旋转快捷键用 `Ctrl+[` / `Ctrl+]`（`R` 复位）、剪贴板不支持 `CF_HDROP`、粘贴后直接进预览、缓存配额 20 个 / 512 MiB。实现顺序为先旋转（纯前端 + Vitest）后剪贴板（Rust 命令 + 可能新增依赖）；CLI、JSON 与 Skill 均不变。两份草稿已并入该文件并删除。**进度（2026-12-05）：** 旋转已实现、提交并验收（§5.15）；剪贴板已实现 `open_clipboard_image` 与前端单项相册，自动化及 §3.5 手工验收通过，待提交（`TESTING.md` §5.16）。依赖选择：`windows-sys` 直连 Win32（不加剪贴板封装 crate），`image` 增加 `bmp` 特性。
+- **功能线 SPEC 已定稿（2026-12-04，`docs/SPEC_V1.2.md`）。** 两个功能：预览视图旋转（建议随 1.1.0）与从剪贴板打开（建议随 1.2.0）。拍板结论：不做"另存旋转副本"、旋转快捷键用 `Ctrl+[` / `Ctrl+]`（`R` 复位）、剪贴板不支持 `CF_HDROP`、粘贴后直接进预览、缓存配额 20 个 / 512 MiB。实现顺序为先旋转（纯前端 + Vitest）后剪贴板（Rust 命令 + 可能新增依赖）；CLI、JSON 与 Skill 均不变。两份草稿已并入该文件并删除。**进度（2026-12-05）：** 旋转已实现、提交并验收（§5.15）；剪贴板已实现 `open_clipboard_image` 与前端单项相册，自动化及 §3.5 手工验收通过，提交 `a05fb02`（`TESTING.md` §5.16）。版本决策：两功能合并随 **1.1.0** 发布，一次构建、一次安装冒烟；版本声明与文档已回写（§2.2）。依赖选择：`windows-sys` 直连 Win32（不加剪贴板封装 crate），`image` 增加 `bmp` 特性。
 - **发布说明语言声明已补（2026-12-04）。** README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub Release 正文已写明"界面中文、安装器与 CLI 英文"。Release notes 已说明 GitHub 会把资产名空格规范成点号。
 
 ---
@@ -444,10 +446,10 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 ## 12. 新会话开场
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）、`docs/SPEC_V1.2.md` 与 `docs/ACCEPTANCE_INSTALL.md`；安装验收的实测细节在 `TESTING.md` §5.2–§5.14，旋转验收在 §5.15，剪贴板验收在 §5.16。
-2. 先跑 `git status`：`v1.0.1` 标签指向 `afa7ae9`（1.0.1 公开发布提交）；其后安装验收文档提交均为纯文档，`53674e1` 为 SPEC_V1.2 与预览旋转代码提交、`6fa9dab` 为 CI run #26 登记、`a05fb02` 为从剪贴板打开实现；实际 HEAD 以 `git log -1` 为准。CI run #16、#17、#26、#28 三个 job 全绿；登记表保留 #16、#17、#26、#28，见 `TESTING.md` §9.1。工作区应为干净。
+2. 先跑 `git status`：`v1.0.1` 标签指向 `afa7ae9`（1.0.1 公开发布提交）；其后 `53674e1` 为 SPEC_V1.2 与预览旋转代码提交、`6fa9dab` 为 CI run #26 登记、`a05fb02` 为从剪贴板打开实现、`edb7323` 为 run #28 登记；1.1.0 发布准备的版本与文档改动在其后，实际 HEAD 以 `git log -1` 为准。CI run #16、#17、#26、#28 三个 job 全绿；登记表保留 #16、#17、#26、#28，见 `TESTING.md` §9.1。发布准备前工作区干净；若尚未提交，工作区应只有 1.1.0 相关改动。
 3. 基线：`cargo test` 93、`npm run test` 54（含旋转 19）、`cd src-tauri && cargo test --lib` 12（3 parity + 9 clipboard）、`verify-skill.ps1` 78/78；以上均为宿主机实测。CI run #1–#4、#6、#8、#11、#16、#17、#26、#28 全绿；Skill 真实 Codex 调用通过（`TESTING.md` §9.2）。
-4. 机器状态（2026-12-04 M/J 后终检）：**未安装。** 三处安装目录均不存在，ARP 0 条，Image Viewer 快捷方式 0，进程 0，`open` → `APP_NOT_FOUND`、退出码 2。临时账户 `ivtest`、`测试用户` 及对应 `Win32_UserProfile` 已删除。`HKCU\Software\Micro Tools Lab\Image Viewer` 与父键不存在；缓存保留 6,080 文件 / 28,957,450 B。开工前仍先 `Test-Path` 三处目录与键确认。产物：NSIS / MSI / 桌面 exe / CLI 均为 1.0.1，哈希见 `TESTING.md` §2.1 与 `SHA256SUMS.txt`；1.0.0 旧包仍在 bundle 目录但仅作历史。
-5. 界面语言说明已补进 README「安装」、`RELEASE_NOTES_v1.0.1.md`「已知限制」与 GitHub `v1.0.1` Release 正文（2026-12-04，§8.4）。F5 已两轮复跑，核心行为、交互文字与结果在 §5.12；只需时补捕精确点击时刻/有效截图。多用户主路径已完成（§5.13），K3 的 UAC 文案与取消分支已决定不再补测（交互证据记为跳过）。SmartScreen / UAC / 向导已测（§5.11）；M2/M4/M5 与 J1/J2 已测，M1 跳过（§5.14）；`/D` 已决定跳过（清单 §C3）。B 轮可选的"残键下维护安装"因 UAC 取消未执行。共存修复已在 1.0.1 上复测通过（§5.10），不要重复已完成的安装、卸载、修复、升级项目。截图功能已决定不加（§8.4）。代码签名已决定暂缓（成本，§8.1）。功能线：旋转和剪贴板均已提交并通过验收（§5.15–§5.16）；不要提前在 README 写"已支持剪贴板"。
+4. 机器状态（2026-12-05 1.1.0 冒烟后）：**未安装。** 三处安装目录均不存在，ARP 0 条，Image Viewer 快捷方式 0，进程 0；`HKCU\Software\Micro Tools Lab\Image Viewer` 与父键不存在；剪贴板测试缓存已删除。开工前仍先 `Test-Path` 三处目录与键确认。产物：NSIS / MSI / 桌面 exe / CLI / Skill ZIP 均为 1.1.0，哈希见 `TESTING.md` §2.1 与当前 `SHA256SUMS.txt`；1.0.0 / 1.0.1 旧包仍在 bundle 目录但仅作历史。
+5. 1.1.0 全量测试、构建、5 条哈希和 NSIS 安装冒烟均已完成，应用已卸载清场。F5 已两轮复跑，核心行为、交互文字与结果在 §5.12；只需时补捕精确点击时刻/有效截图。多用户主路径已完成（§5.13），K3 的 UAC 文案与取消分支已决定不再补测（交互证据记为跳过）。SmartScreen / UAC / 向导已测（§5.11）；M2/M4/M5 与 J1/J2 已测，M1 跳过（§5.14）；`/D` 已决定跳过（清单 §C3）。共存修复已在 1.0.1 上复测通过（§5.10），1.1.0 安装器未改，本轮只做全新安装冒烟，未重跑跨版本升级。截图功能已决定不加（§8.4）。代码签名已决定暂缓（成本，§8.1）。功能线：旋转和剪贴板均已提交并通过验收（§5.15–§5.16），已包含在 1.1.0 构建中；Release 创建前不要宣称已发布。
 6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
 7. 用户负责在 Windows 上跑 cargo / npm / 安装包 / PowerShell；Claude 负责读写文件、分析输出、沙箱内跑 `tsc` 与静态检查。不要声称跑过没跑过的命令。
 8. 沙箱跑 `git status` 会在 `.git/index.lock` 留锁且 `rm` 被拒；先 `allow_cowork_file_delete`，再删锁，否则宿主机 git 会被锁住。

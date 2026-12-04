@@ -98,13 +98,16 @@ CLI 是用户显式调用的工具，只处理命令行给出的路径；它不�
 
 ## 6. 缓存
 
-- 位置：`%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs`，可用 `IMAGE_VIEWER_CACHE_DIR` 覆盖。
-- 文件名 = `sha256(绝对路径 + mtime 纳秒 + 文件大小 + 目标尺寸 + 输出格式)` + 固定扩展名。缓存文件不会被误认为原图。
+- 缩略图位置：`%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\thumbs`，可用 `IMAGE_VIEWER_CACHE_DIR` 覆盖。
+- 剪贴板位置：`%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\clipboard`；设置 `IMAGE_VIEWER_CACHE_DIR` 时为 `<override>\clipboard`。1.1.0 新增。
+- 缩略图文件名 = `sha256(绝对路径 + mtime 纳秒 + 文件大小 + 目标尺寸 + 输出格式)` + 固定扩展名。缓存文件不会被误认为原图。
+- 剪贴板文件名为 `clip-<UTC yyyyMMdd-HHmmss-SSS>.png`，内容统一重编码为 PNG；写入前按 SHA-256 对同长度文件去重，重复内容刷新 mtime 而不新增文件。
 - 只在成功生成后写入；失败、超时、超限的文件不缓存。
 - 先写 `.tmp` 再 `rename` 提交，避免半成品被命中。
 - 命中时重新读原图头部并校验缓存文件头部；损坏条目删除后重建。原图超限时也不会从缓存"绕过"检查。
-- 容量默认 1 GiB，按缓存文件修改时间做 LRU 淘汰；刚写入的条目不淘汰。
-- `clear_cache` / 界面"清理缓存"只删除缓存目录中的文件；`--no-cache` 完全不读写缓存。
+- 缩略图容量默认 1 GiB，按缓存文件修改时间做 LRU 淘汰；刚写入的条目不淘汰。
+- 剪贴板保留 20 个 / 512 MiB，按 mtime 淘汰，刚写入项不淘汰。
+- `clear_cache` / 界面"清理缓存"删除两处缓存目录中的文件并返回删除总数；`--no-cache` 只影响缩略图，完全不读写缩略图缓存。
 
 残余风险：缓存目录位于用户可写位置。能写入该目录的本地攻击者可以投放伪造缓存文件；命中前会做头部校验，但这只保证"是一个格式合法、尺寸合法的图片"，不保证"就是原图的缩略图"。这与"攻击者已具备当前用户权限"的前提重合，不作为 V1.0 的独立防护目标。
 
@@ -112,18 +115,20 @@ CLI 是用户显式调用的工具，只处理命令行给出的路径；它不�
 
 ## 7. 桌面攻击面
 
-Tauri 只暴露 7 个 command：
+Tauri 只暴露 8 个 command：
 
 ```text
-browse / image_info / thumbnail / preview / clear_cache / app_version / take_pending_open
+browse / image_info / thumbnail / preview / clear_cache / app_version / take_pending_open / open_clipboard_image
 ```
+
+`open_clipboard_image`（1.1.0，仅 Windows）是新的输入面：它通过 `windows-sys` 读取剪贴板的 `CF_PNG` / `CF_DIBV5` / `CF_DIB`，不读取文件路径，也不支持 `CF_HDROP`。读取前先用头部宽高过 `DecodeLimits::check_dimensions`，再用 `GlobalSize` 先判字节上限，超限在分配与解码前拒绝；成功后重编码为 PNG 写入剪贴板缓存并返回路径、宽高与编码字节数。它是只读剪贴板、只写自身缓存，不改写剪贴板内容。非 Windows 平台该命令返回 `CLIPBOARD_UNAVAILABLE`。
 
 - 没有注册通用文件系统、shell 或 HTTP 插件，也没有任意 URL 加载能力。依赖树里会出现 `tauri-plugin-fs`（`tauri-plugin-dialog` 的传递依赖），但应用没有调用它的 `init()`，capabilities 也没有授予 `fs:*` 权限。
 - 能力配置只有 `core:default` 与 `dialog:default`；目录选择走系统对话框。
 - 前端只加载打包进应用的本地资源与 `data:` URL，不加载远程内容。
 - 预览把原始文件字节 base64 成 data URL 交给 WebView；这是只读传输，但在大文件下 IPC 偏重。
 - `tauri.conf.json` 中 `csp` 当前为 `null`（未设置内容安全策略）。由于应用不加载远程内容，现状风险有限；但这也意味着没有额外的纵深防御。这是已知配置，不是已验证的加固项。
-- NSIS 与 MSI 包均已在本机完成安装、卸载、修复与 `open` 回归；MSI 1.0.1 覆盖升级已验证。1.0.0 时期两种包共存有顺序风险：先 NSIS 后 MSI 时 MSI 继承其写入的 `InstallDir`，两包共用当前用户目录，卸载 NSIS 会删除共用的主程序（`TESTING.md` §5.8）。**1.0.1 已改用不读取 NSIS 目录的自定义 WiX 模板并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改 MSI 主程序哈希；先 MSI 后 NSIS 交叉卸载无连带删除（§5.10）。** 多用户账号未验证。**代码签名暂缓**（2026-12-04 成本决定），Windows SmartScreen 可能对未签名安装包提示风险；发布以 `SHA256SUMS.txt` 提供完整性校验。
+- NSIS 与 MSI 包均已在本机完成安装、卸载、修复与 `open` 回归；MSI 1.0.1 覆盖升级已验证。1.0.0 时期两种包共存有顺序风险：先 NSIS 后 MSI 时 MSI 继承其写入的 `InstallDir`，两包共用当前用户目录，卸载 NSIS 会删除共用的主程序（`TESTING.md` §5.8）。**1.0.1 已改用不读取 NSIS 目录的自定义 WiX 模板并复测：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不改 MSI 主程序哈希；先 MSI 后 NSIS 交叉卸载无连带删除（§5.10）。** 多用户账号已验证：标准用户与中文用户名下 NSIS per-user、标准用户装 MSI 均通过（§5.13）。**代码签名暂缓**（2026-12-04 成本决定），Windows SmartScreen 可能对未签名安装包提示风险；发布以 `SHA256SUMS.txt` 提供完整性校验。
 
 ---
 
@@ -158,7 +163,7 @@ browse / image_info / thumbnail / preview / clear_cache / app_version / take_pen
 
 ## 11. 未验证与残余风险
 
-- NSIS 与 MSI 的安装、卸载、`open` 回归已实测；MSI 修复 `/fvomus` 走通（可补回缺失文件）；MSI 安装目录对标准用户只读已实测；MSI 修复与 1.0.1 升级已实测；修复前 1.0.0 的共存 A/B 两轮已实测（先 NSIS 后 MSI 的风险见 `TESTING.md` §5.8，先 MSI 后 NSIS 可并存见 §5.9）；1.0.1 修复版 A/B 复测通过（§5.10）；多用户账号未验证；代码签名暂缓（成本决定），发布附 SHA-256 清单。
+- NSIS 与 MSI 的安装、卸载、`open` 回归已实测；MSI 修复 `/fvomus` 走通（可补回缺失文件）；MSI 安装目录对标准用户只读已实测；MSI 修复与 1.0.1 升级已实测；修复前 1.0.0 的共存 A/B 两轮已实测（先 NSIS 后 MSI 的风险见 `TESTING.md` §5.8，先 MSI 后 NSIS 可并存见 §5.9）；1.0.1 修复版 A/B 复测通过（§5.10）；多用户账号已验证（§5.13）；代码签名暂缓（成本决定），发布附 SHA-256 清单。
 - `std::path::absolute` 与 `canonicalize` 的差异（大小写、短名、verbatim 前缀）未在打包环境验证；输出冲突检查依赖这一路径比较。
 - 解码超时不能终止后台线程；极端文件仍可能长时间占用资源。
 - 头部检查与后续解码/读取之间存在 TOCTOU 窗口：本地并发修改文件可能让已检查的大小/头部与实际读取的内容不一致。这不是针对本地攻击者的防护目标。

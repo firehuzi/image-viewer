@@ -10,18 +10,19 @@ Micro Tools Lab（刃研社旗下产品线）的 Windows 桌面图片浏览器�
 
 ---
 
-## 当前状态（2026-12-04）
+## 当前状态（2026-12-05）
 
 | 部分 | 状态 | 验证情况 |
 | --- | --- | --- |
 | Shared Core（Rust workspace，5 个 crate） | 完成 | `cargo test` 93 个通过 |
 | CLI（六命令） | 完成 | 36 个黑盒测试通过；信封 / 退出码 / stdout 分离均有测试 |
-| Desktop（Tauri 2 + React/TS） | 功能完成 | `npm run test` 44 个通过；`npm run build` 通过；手工冒烟 9/9（见 TESTING.md） |
-| 桌面 / CLI 一致性 | 完成 | `src-tauri` parity 测试 3/3；`cargo tree -p image-viewer-cli` 无 tauri（手跑） |
+| Desktop（Tauri 2 + React/TS） | 功能完成 | `npm run test` 54 个通过；`cargo test --lib` 12 个通过；`npm run build` 通过；手工冒烟 9/9（见 TESTING.md） |
+| 桌面独有功能（预览旋转 / 从剪贴板打开） | 完成，随 1.1.0 发布 | 旋转 Vitest 19 条与手工 9 条（§5.15）；剪贴板 Rust 9 条、手工 8 条（§5.16）；CLI、JSON 与 Skill 均不受影响 |
+| 桌面 / CLI 一致性 | 完成 | `src-tauri` parity 测试 3/3；`cargo tree -p image-viewer-cli` 无 tauri（CI 每次运行） |
 | Agent Skill | 完成 | 7 个文件；契约自检 78/78；Codex 真实调用 2026-12-04 |
 | 性能实测 | 完成 | 数字见 [TESTING.md](TESTING.md)，仅代表本机一次结果 |
-| 安装包（NSIS / MSI） | 1.0.1 已构建并完成复测 | NSIS / MSI 均完成安装、卸载、修复与升级实测（`TESTING.md` §5.2–§5.6）；1.0.1 修复版复跑共存 A/B 通过：先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不动 MSI 主程序（§5.10） |
-| `open` 定位与单实例回归 | 通过 | 冷启动 0→1；运行中转发进程数保持 1；CLI 与安装版版本均为 1.0.1 |
+| 安装包（NSIS / MSI） | 1.1.0 已构建并冒烟 | 1.0.1 已完成安装、卸载、修复、升级与共存 A/B 实测（`TESTING.md` §5.2–§5.6、§5.10）；1.1.0 已通过一次全新 NSIS 安装，版本、旋转与剪贴板粘贴正确，跨版本升级未重跑（§2.2） |
+| `open` 定位与单实例回归 | 通过 | 冷启动 0→1；运行中转发进程数保持 1；1.0.1 时 CLI 与安装版版本一致 |
 | 打包版内存复核 | 通过（单次观察） | set-5000：初始 155 MB，20 屏峰值 201 MB，7 个进程 |
 | 五份文档 | 完成 | 本文件与 ARCHITECTURE / CLI_REFERENCE / SECURITY / TESTING |
 | 交付报告 | 完成 | [REPORT_V1.0.md](REPORT_V1.0.md)，按已完成 / 部分完成 / 未完成 / 未测试四分法 |
@@ -42,31 +43,31 @@ JPEG / JPG、PNG、WebP、GIF（仅首帧，`animated` 字段标注 GIF 与 WebP
 
 ### 安装包
 
-从 [GitHub Releases v1.0.1](https://github.com/firehuzi/image-viewer/releases/tag/v1.0.1) 下载：
+从 [GitHub Releases v1.1.0](https://github.com/firehuzi/image-viewer/releases/tag/v1.1.0) 下载：
 
 | 资产 | 用途 |
 | --- | --- |
-| [Image Viewer 1.0.1 NSIS 安装包](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image.Viewer_1.0.1_x64-setup.exe) | 按当前用户安装，日常使用优先选择 |
-| [Image Viewer 1.0.1 MSI](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/Image.Viewer_1.0.1_x64_en-US.msi) | 按机器安装，需要管理员权限 |
-| [独立 CLI `image-viewer.exe`](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/image-viewer.exe) | 不包含在桌面安装包内，需单独放入 `PATH` |
-| [Agent Skill](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/image-viewer-skill-1.0.1.zip) | 解压到 Agent 的 skills 目录 |
-| [SHA-256 清单](https://github.com/firehuzi/image-viewer/releases/download/v1.0.1/SHA256SUMS.txt) | 校验构建产物 |
+| [Image Viewer 1.1.0 NSIS 安装包](https://github.com/firehuzi/image-viewer/releases/download/v1.1.0/Image.Viewer_1.1.0_x64-setup.exe) | 按当前用户安装，日常使用优先选择 |
+| [Image Viewer 1.1.0 MSI](https://github.com/firehuzi/image-viewer/releases/download/v1.1.0/Image.Viewer_1.1.0_x64_en-US.msi) | 按机器安装，需要管理员权限 |
+| [独立 CLI `image-viewer.exe`](https://github.com/firehuzi/image-viewer/releases/download/v1.1.0/image-viewer.exe) | 不包含在桌面安装包内，需单独放入 `PATH` |
+| [Agent Skill](https://github.com/firehuzi/image-viewer/releases/download/v1.1.0/image-viewer-skill-1.1.0.zip) | 解压到 Agent 的 skills 目录 |
+| [SHA-256 清单](https://github.com/firehuzi/image-viewer/releases/download/v1.1.0/SHA256SUMS.txt) | 校验构建产物 |
 
-NSIS 安装包按 per-user 安装，本机实测位置是 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。CLI `open` 的定位候选已按这个实际文件名修正，同时保留 `Image Viewer.exe` 与 `%LOCALAPPDATA%\Programs\Image Viewer\` 作为兼容回退。回归结果：应用未运行时 `open` 冷启动 0→1；应用已运行时第二个实例转发后进程数仍为 1；CLI 与安装版版本均为 1.0.1。
+NSIS 安装包按 per-user 安装，本机实测位置是 `%LOCALAPPDATA%\Image Viewer\image-viewer-desktop.exe`。CLI `open` 的定位候选已按这个实际文件名修正，同时保留 `Image Viewer.exe` 与 `%LOCALAPPDATA%\Programs\Image Viewer\` 作为兼容回退。回归结果：应用未运行时 `open` 冷启动 0→1；应用已运行时第二个实例转发后进程数仍为 1；1.1.0 已通过一次全新 NSIS 安装冒烟，版本、旋转与剪贴板粘贴均正确。
 
-**1.0.1 已修复两包共存时的安装目录继承问题。** 1.0.0 时期实测：先装 NSIS 再装 MSI 时，MSI 会继承 NSIS 写入的用户目录、两包共用文件，卸载 NSIS 会连带删除 MSI 主程序（`TESTING.md` §5.8）。1.0.1 改用自定义 WiX 模板，不再读取 NSIS 的安装目录；复测确认先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不影响 MSI 主程序，先 MSI 后 NSIS 也互不连带（§5.10）。
+**1.0.1 已修复两包共存时的安装目录继承问题。** 1.0.0 时期实测：先装 NSIS 再装 MSI 时，MSI 会继承 NSIS 写入的用户目录、两包共用文件，卸载 NSIS 会连带删除 MSI 主程序（`TESTING.md` §5.8）。1.0.1 改用自定义 WiX 模板，不再读取 NSIS 的安装目录；复测确认先 NSIS 后 MSI 时 MSI 仍装到 `C:\Program Files\Image Viewer\`，卸载 NSIS 不影响 MSI 主程序，先 MSI 后 NSIS 也互不连带（§5.10）。1.1.0 沿用同一模板，安装器本身未改，因此只做一次安装冒烟，不重跑整套安装验收。
 
 独立 CLI 可执行文件不包含在安装包内。Release 中提供预构建版本，也可从源码构建：
 
 ```text
-target\release\image-viewer.exe   2,354,688 B
+target\release\image-viewer.exe
 ```
 
-以上为 2026-12-04 的 1.0.1 构建结果，哈希见 Release 中的 `SHA256SUMS.txt` 与 `TESTING.md` §2.1。2026-12-03 的 1.0.0 包仅作历史记录。
+1.1.0 的 CLI 为 2,354,688 B；NSIS、MSI、桌面主程序、CLI 与 Skill ZIP 的大小与哈希以 Release 中的 `SHA256SUMS.txt` 和 `TESTING.md` §2.1 为准。1.0.0 与 1.0.1 包仅作历史记录。
 
 安装包未签名（2026-12-04 决定暂缓，理由见 `HANDOFF.md` §8.1），Windows SmartScreen 可能提示"未知发布者"。每个发布用 `powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1` 生成 `SHA256SUMS.txt`；下载后用 `Get-FileHash <文件> -Algorithm SHA256` 对照。
 
-**界面语言（1.0.1）：** 桌面界面为中文硬编码，不跟随系统语言；NSIS 安装向导默认英文（MSI 为 `en-US`）；CLI 的帮助与错误消息为英文。中文用户的实际组合是"英文向导 + 中文界面 + 英文 CLI"。安装器中文化与界面双语不在 1.0.1 范围，取舍见 `HANDOFF.md` §8.4。
+**界面语言（1.1.0）：** 桌面界面为中文硬编码，不跟随系统语言；NSIS 安装向导默认英文（MSI 为 `en-US`）；CLI 的帮助与错误消息为英文。中文用户的实际组合是"英文向导 + 中文界面 + 英文 CLI"。安装器中文化与界面双语不在 1.1.0 范围，取舍见 `HANDOFF.md` §8.4。
 
 ### 从源码构建
 
@@ -100,9 +101,9 @@ npm run tauri dev
 
 ### 发布
 
-发布物包括：桌面安装包（NSIS / MSI）、独立 CLI exe、`skills/image-viewer/` 目录与 Skill 压缩包。安装包通过 `npm run tauri build` 生成；CLI 通过 `cargo build --release` 生成；Skill 目录打包为 `image-viewer-skill-1.0.1.zip` 随 Release 分发。
+发布物包括：桌面安装包（NSIS / MSI）、独立 CLI exe、`skills/image-viewer/` 目录与 Skill 压缩包。安装包通过 `npm run tauri build` 生成；CLI 通过 `cargo build --release` 生成；Skill 目录打包为 `image-viewer-skill-1.1.0.zip` 随 Release 分发。
 
-版本号（当前 1.0.1，2026-12-04 由 1.0.0 升版）同时写在四处：
+版本号（当前 1.1.0，2026-12-05 由 1.0.1 升版，合并发布旋转与剪贴板）同时写在四处：
 
 - 根 `Cargo.toml` 的 `workspace.package.version`
 - `apps/desktop/package.json` 的 `version`
@@ -147,6 +148,8 @@ npm run tauri dev
 
 快捷键：`←` / `→` 选择或切换上一张 / 下一张，`Enter` 或双击进大图，`Esc` 返回网格，`+` / `-` 缩放，`0` 适应窗口，`1` 原始尺寸，`I` 显示 / 隐藏信息面板。
 
+1.1.0 新增两个桌面独有能力。预览旋转：`Ctrl+]` 顺时针、`Ctrl+[` 逆时针，`R` 复位；只改显示，不写副本、不改原图，切换图片时角度归零。从剪贴板打开：工具栏按钮或 `Ctrl+V` 把剪贴板中的图片位图（`CF_PNG` / `CF_DIBV5` / `CF_DIB`）直接送进预览；可编辑控件获得焦点时 `Ctrl+V` 仍是普通文本粘贴。两者都只在桌面版可用，CLI 与 Skill 不提供对应命令。
+
 ---
 
 ## Agent Skill
@@ -181,7 +184,7 @@ cd src-tauri
 cargo test --lib
 ```
 
-当前基线：Rust 93 通过（2026-12-04），Vitest 44 通过，parity 3 通过。测试环境、用例分布、手工冒烟清单与已知缺口见 [TESTING.md](TESTING.md)。
+当前基线：Rust 93 通过（2026-12-04），Vitest 54 通过（含旋转 19），`src-tauri` lib 12 通过（parity 3 + 剪贴板 9，2026-12-05）。测试环境、用例分布、手工冒烟清单与已知缺口见 [TESTING.md](TESTING.md)。
 
 ---
 
@@ -220,18 +223,22 @@ release 1.0.0，Ryzen 9 8945HX / 32 逻辑处理器 / Windows 11，每项 3 次�
 | [SECURITY.md](SECURITY.md) | 只读原则、路径与链接、解码限制、缓存、桌面攻击面 |
 | [TESTING.md](TESTING.md) | 测试环境、用例、实测结果、手工清单、已知缺口 |
 | [REPORT_V1.0.md](REPORT_V1.0.md) | 交付报告：交付物、依赖、测试、性能、安装包、四分法问题清单 |
-| [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) | 1.0.1 下载资产、哈希、Skill 安装与已知限制 |
-| [docs/SPEC_V1.1.md](docs/SPEC_V1.1.md) | 产品规格与开发任务书（唯一实现依据） |
+| [RELEASE_NOTES_v1.1.0.md](RELEASE_NOTES_v1.1.0.md) | 1.1.0 下载资产、新增能力、升级说明与已知限制 |
+| [RELEASE_NOTES_v1.0.1.md](RELEASE_NOTES_v1.0.1.md) | 1.0.1 下载资产、哈希与已知限制（历史） |
+| [docs/SPEC_V1.1.md](docs/SPEC_V1.1.md) | 基础产品规格与开发任务书（唯一实现依据） |
+| [docs/SPEC_V1.2.md](docs/SPEC_V1.2.md) | 1.1.0 功能规格：预览旋转与从剪贴板打开 |
 
 ---
 
 ## 已知限制
 
-V1.0 不做图片旋转、主题切换、EXIF 解析、多级目录树、桌面端递归浏览、联系表分页。macOS 未实现。桌面 UI 自动化 E2E 不在 V1.0 范围。
+仍不做：图片编辑、另存旋转副本、主题切换、EXIF 解析、多级目录树、桌面端递归浏览、联系表分页。macOS 未实现。桌面 UI 自动化 E2E 不在当前范围。
+
+从剪贴板打开只接受位图格式（`CF_PNG` / `CF_DIBV5` / `CF_DIB`），不支持"在资源管理器复制文件"产生的 `CF_HDROP`；这是 1.1.0 的明确取舍。剪贴板图片会重编码成 PNG 写入 `%LOCALAPPDATA%\Micro Tools Lab\Image Viewer\cache\clipboard`（可用 `IMAGE_VIEWER_CACHE_DIR` 覆盖），按 20 个 / 512 MiB 保留，`clear_cache` 一并清理；文件名时间戳使用 UTC。解码沿用 `docs/SPEC_V1.1.md` §8 的字节数、像素数与单边限制，超限在解码前拒绝。
 
 `thumbnails` 默认写入用户缓存，批量生成会填充 1 GiB LRU；需要干净输出时使用 `--no-cache`。预览通过全量字节的 data URL 传给 WebView，在大图（但在解码限制内）时 IPC 偏重。
 
-产品线目录用的 `tool.json` 已更新为 `1.0.1 / released`；`repo` 字段指向公开仓库 `https://github.com/firehuzi/image-viewer`。
+产品线目录用的 `tool.json` 已更新为 `1.1.0 / released`；`repo` 字段指向公开仓库 `https://github.com/firehuzi/image-viewer`。
 
 ---
 

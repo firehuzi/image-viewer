@@ -21,7 +21,7 @@ image-viewer/
 ├── skills/image-viewer/       Agent Skill（薄封装，只调 CLI）
 ├── scripts/                   冒烟夹具、性能实测、版本一致性脚本
 ├── docs/                      SPEC
-└── tool.json                  产品线目录元数据（1.0.1 / released）
+└── tool.json                  产品线目录元数据（1.1.0 / released）
 ```
 
 两个入口共享同一套核心：CLI 直接调用四个核心 crate；桌面通过 Tauri command 调用其中三个。桌面端不存在第二套扫描、元数据或缩略图实现。
@@ -37,7 +37,7 @@ image-viewer/
 | `thumbnail-engine` | 校验头部后在独立线程解码，按最长边等比缩放，编码为 JPEG / PNG / WebP；磁盘缓存与 LRU | `image-core`、`image`、`sha2` | 只写输出路径或缓存目录 |
 | `sheet-engine` | 单张白底联系表：等宽网格、居中缩略图、可选中文字标签；无可用字体时跳过标签 | `image-core`、`thumbnail-engine`、`image`、`ab_glyph` | 只写指定输出文件 |
 | `cli` | `clap` 解析、信封序列化、退出码、stdout / stderr 分离 | 上面四个 crate、`clap`、`serde`、`serde_json` | `thumbnails` / `contact-sheet` 写输出；其余不写 |
-| `image-viewer-desktop`（`src-tauri`） | 7 个 Tauri command、单实例转发、把结果转成 camelCase payload / data URL | `image-core`、`image-scanner`、`thumbnail-engine`、`tauri`、`tauri-plugin-dialog`、`tauri-plugin-single-instance`、`base64` | 只写缩略图缓存 |
+| `image-viewer-desktop`（`src-tauri`） | 8 个 Tauri command、单实例转发、剪贴板读取与 PNG 重编码、把结果转成 camelCase payload / data URL | `image-core`、`image-scanner`、`thumbnail-engine`、`tauri`、`tauri-plugin-dialog`、`tauri-plugin-single-instance`、`base64`、`image`（`png` + `bmp`）、`sha2`、`windows-sys`（仅 Windows） | 只写缩略图与剪贴板缓存 |
 
 依赖方向是单向的：
 
@@ -117,14 +117,15 @@ React 组件
        image_info  → image_core::read_info
        thumbnail   → ThumbnailCache::get_or_generate
        preview     → read_info 校验 + 读取原始字节
-       clear_cache → ThumbnailCache::clear
+       clear_cache → ThumbnailCache::clear + 剪贴板缓存清理
        app_version → CARGO_PKG_VERSION
        take_pending_open → 单实例交接口
+       open_clipboard_image → clipboard::open_clipboard_image（Win32 读取 + 头部限流 + PNG 重编码 + 缓存）
   → camelCase 序列化（#[serde(rename_all = "camelCase")]）
   → 前端 src/types.ts 对应
 ```
 
-Tauri 2 的同步 command 会占用主线程，所以耗时命令（`browse` / `image_info` / `thumbnail` / `preview` / `clear_cache`）都是 `async` + `spawn_blocking`：扫描与解码在阻塞线程池执行，WebView 保持响应。`app_version` 与 `take_pending_open` 只做轻量读取，保持同步。
+Tauri 2 的同步 command 会占用主线程，所以耗时命令（`browse` / `image_info` / `thumbnail` / `preview` / `clear_cache` / `open_clipboard_image`）都是 `async` + `spawn_blocking`：扫描、剪贴板读取与解码在阻塞线程池执行，WebView 保持响应。`app_version` 与 `take_pending_open` 只做轻量读取，保持同步。
 
 `browse` 的命令体先调用 `scan(recursive=false)`，再单独 `read_dir` 一次当前根目录，只收集直接子目录（跳过链接），按名称小写排序。它返回 `directories`，这是桌面"单层进出"的数据来源；`scan` 本身不提供目录列表。
 
@@ -200,7 +201,7 @@ CLI open <file>
 | --- | --- | --- |
 | `virtualize.ts` | 列数、行高、内容高度、可见行范围、行到索引的映射、列块居中 | 15 |
 | `sortFilter.ts` | 5 种排序 + 升降序；格式 / 最小宽高 / 大小区间筛选 | 13 |
-| `zoom.ts` | 10%–800% 钳制、适应窗口、以鼠标为锚点的缩放、步进 | 9 |
+| `zoom.ts` | 10%–800% 钳制、适应窗口、以鼠标为锚点的缩放、步进；视角旋转的角度归一化、增量旋转、旋转后尺寸与按包围盒适应 | 19 |
 | `infoFields.ts` | 信息面板字段映射与字节格式化 | 7 |
 
 网格只挂载视口内加 2 行 overscan 的单元格；`Thumbnail` 只在挂载时请求缩略图。内存中的 data URL store 上限 400 条，并有 inflight 去重。预览用全量原始字节的 data URL；这是已知的 IPC 重量级方案，暂未改为 asset 协议。
@@ -209,7 +210,7 @@ CLI open <file>
 
 ## 6. 版本单一来源
 
-workspace `Cargo.toml` 的 `workspace.package.version`（当前 `1.0.1`）同时写入：
+workspace `Cargo.toml` 的 `workspace.package.version`（当前 `1.1.0`）同时写入：
 
 - `apps/desktop/package.json` 的 `version`
 - `apps/desktop/src-tauri/tauri.conf.json` 的 `version`
@@ -226,7 +227,8 @@ CLI 的 `--version` 由 `clap` 从 crate 版本生成；桌面 `app_version` 返
 - **超时不能杀死线程。** `recv_timeout` 只保证不返回、不缓存超时结果；后台线程会继续运行到结束。
 - **路径比较用 `std::path::absolute`，不用 `canonicalize`。** 因此大小写、短名（8.3）与 verbatim 前缀的差异未在打包环境验证；输出冲突检查也是按绝对化后的路径比较。
 - **联系表按输入总数布局。** 失败项留空，不重排；V1.0 明确不做分页。
-- **扫描与 `info` 只读头部。** `animated` 仅对 GIF（帧计数）与 WebP（VP8X 标志）检测；PNG/JPEG 恒为 `false`；不做 EXIF，也不做旋转。
+- **扫描与 `info` 只读头部。** `animated` 仅对 GIF（帧计数）与 WebP（VP8X 标志）检测；PNG/JPEG 恒为 `false`；不做 EXIF，也不按 EXIF 方向自动转向。预览旋转只是前端 transform，不进入元数据。
+- **剪贴板直连 Win32，不用封装 crate。** `CF_PNG` → `CF_DIBV5` → `CF_DIB` 的取值顺序与"解码前先看头部"需要显式控制；`windows-sys` 已在依赖树中。DIB 补 14 字节 `BITMAPFILEHEADER` 后交给 `image` 的 BMP 解码器。
 - **依赖树检查已由 CI 验证。** `.github/workflows/ci.yml` 在 push / PR 时跑 `cargo tree -p image-viewer-cli` 并拒绝出现 tauri；2026-12-04 首次运行成功，日志明确输出无 tauri。
 
 ---
@@ -240,7 +242,8 @@ CLI 的 `--version` 由 `clap` 从 crate 版本生成；桌面 `app_version` 返
 | `thumbnail-engine` | `tests/thumbnail.rs` | 12 |
 | `sheet-engine` | `tests/sheet.rs` | 6 |
 | `cli` | `tests/cli.rs`（黑盒） | 36 |
-| 桌面前端 | `src/lib/*.test.ts` | 44 |
+| 桌面前端 | `src/lib/*.test.ts` | 54（`zoom.ts` 19） |
 | 桌面 / 核心一致性 | `src-tauri/src/lib.rs` 的 `parity_tests` | 3 |
+| 桌面剪贴板 | `src-tauri/src/clipboard.rs` 内联测试 | 9 |
 
-总计 Rust 93 + 前端 44 + parity 3。`src-tauri` 的 parity 测试直接调用阻塞命令体，再跑同一夹具的 `image_scanner::scan` / `image_core::read_info`，逐字段比较。详细用例与实测结果见 [TESTING.md](TESTING.md)。
+总计 Rust 93 + 前端 54 + `src-tauri` lib 12（parity 3 + 剪贴板 9）。`src-tauri` 的 parity 测试直接调用阻塞命令体，再跑同一夹具的 `image_scanner::scan` / `image_core::read_info`，逐字段比较。详细用例与实测结果见 [TESTING.md](TESTING.md)。

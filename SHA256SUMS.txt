@@ -1,4 +1,5 @@
-11b547373d3dbb6aba7622c7fd074ce9fa39d051801836b5405d00a273fc74cd  apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.0.1_x64-setup.exe
-07c5b8a2258daa3cdf9a62d4a55583c2fb10eb94964657f8ecd1b3f0a0f48caa  apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.0.1_x64_en-US.msi
-c169ea173accabb33232e1df3d6805d12c730071d6d0f01170b04f5ecfc8b6af  apps\desktop\src-tauri\target\release\image-viewer-desktop.exe
-3b4a78008fb999d71270e56e4100ad72c2d97e054bc95108e5dbc77a8735b30f  target\release\image-viewer.exe
+ab02cfe69559da4c4ad776691093188a2830a7a51fa99a708f2da6971607faff  apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_1.1.0_x64-setup.exe
+f72ab4c13005ca71cce331d7b1a7efd8d67cdf0dda5c42ea8c72ac7ab947e126  apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_1.1.0_x64_en-US.msi
+422cec01a1aa226ecd8491fcf65008f7744dd012c13dc1ea1c547611b0c41c58  apps\desktop\src-tauri\target\release\image-viewer-desktop.exe
+d5d0f3de4e8f512b1a7159d9629cea14f525d11322cf2c3eba1d57e5768ba270  target\release\image-viewer.exe
+430133fb07d2112252acdf3378e313c188afd01927226bbba957eb2e954be2bd  image-viewer-skill-1.1.0.zip

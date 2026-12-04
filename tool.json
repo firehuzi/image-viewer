@@ -3,7 +3,7 @@
   "name": "Image Viewer",
   "family": "Micro Tools Lab",
   "forms": ["desktop", "cli", "agent-skill"],
-  "version": "1.0.1",
+  "version": "1.1.0",
   "status": "released",
   "promise": "不修改、不移动、不上传任何原始图片；Desktop 与 CLI 对同一文件返回完全一致的格式与尺寸。",
   "entry": {

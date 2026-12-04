@@ -4,7 +4,7 @@
 #
 # Usage (from the repo root, or anywhere):
 #   powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1
-#   powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1 -Version 1.0.1 -Output %TEMP%\SHA256SUMS.txt
+#   powershell -ExecutionPolicy Bypass -File scripts\release-hashes.ps1 -Version 1.1.0 -Output %TEMP%\SHA256SUMS.txt
 #
 # The version defaults to apps\desktop\src-tauri\tauri.conf.json. The desktop
 # exe's ProductVersion is checked against it and a warning is printed on
@@ -29,7 +29,8 @@ $artifacts = @(
     "apps\desktop\src-tauri\target\release\bundle\nsis\Image Viewer_${Version}_x64-setup.exe",
     "apps\desktop\src-tauri\target\release\bundle\msi\Image Viewer_${Version}_x64_en-US.msi",
     "apps\desktop\src-tauri\target\release\image-viewer-desktop.exe",
-    "target\release\image-viewer.exe"
+    "target\release\image-viewer.exe",
+    "image-viewer-skill-${Version}.zip"
 )
 
 $desktopExe = Join-Path $root "apps\desktop\src-tauri\target\release\image-viewer-desktop.exe"

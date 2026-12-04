@@ -25,3 +25,4 @@ Thumbs.db
 # Test / benchmark artifacts
 /bench-out/
 /tmp/
+/image-viewer-skill-*.zip

@@ -12,7 +12,7 @@
 | --- | --- |
 | `--quiet` | 压制诊断。与 `--verbose` 同时给出时 `--quiet` 优先 |
 | `--verbose` | 把诊断（含每文件进度）写到 stderr；stdout 仍是纯 JSON |
-| `--version` | 打印 `image-viewer <version>` 文本（当前 1.0.1），退出码 0 |
+| `--version` | 打印 `image-viewer <version>` 文本（当前 1.1.0），退出码 0 |
 | `--help` | 打印帮助文本，退出码 0 |
 
 全局选项可以放在子命令前或后，两种写法等价：
@@ -328,6 +328,8 @@ image-viewer open <file>
 { "path": "D:/images/photo001.jpg" }
 ```
 
+**桌面独有能力（1.1.0）：** 预览旋转与从剪贴板打开只在桌面应用里提供，CLI 没有对应命令，JSON 封装、字段与退出码也未变化。需要这两项能力时按上面的定位顺序启动桌面版；不要为它们扩展 CLI 参数或 Skill 指令。
+
 ---
 
 ## 11. 实现细节与已知偏差
@@ -340,6 +342,7 @@ image-viewer open <file>
 4. **内部扫描限额不可调。** `thumbnails` / `contact-sheet` 使用默认 `max-files=10000` / `max-depth=8`，没有对应参数；超限时先截断（可能有 `SCAN_TRUNCATED` 警告），联系表随后可能因图片数超过 `--max-images` 而报错。
 5. **`contact-sheet` 的扩展名校验接受 `.jpeg`，但错误提示只写 `.jpg, .png or .webp`。**
 6. **`find --format` 与 `scan --format` 同名不同义。** 前者筛图片格式，后者选输出格式。
+7. **剪贴板与旋转不在 CLI。** 两项能力由桌面命令 `open_clipboard_image` 与前端实现；CLI 无法触发，也不读写剪贴板缓存以外的任何新位置。
 
 ---
 
