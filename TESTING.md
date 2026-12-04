@@ -303,8 +303,9 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | [run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041) | `c2e6d36` | 首次推送，`rust` / `frontend` / `versions` | 三个 job 全绿 |
 | [run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991) | `8549614` | 文档与 `tool.json` 更新后 | 三个 job 再次全绿 |
 | [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301) | `d530a0a` | 记录 run #2 的文档提交后 | 三个 job 再次全绿 |
+| [run #4](https://github.com/firehuzi/image-viewer/actions/runs/47282035215) | `be573e0` | 记录 run #3 的文档提交后 | 三个 job 再次全绿 |
 
-记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。
+记录来自运行页面的实际结果；本文档未在本地复现 CI 环境。逐条登记到此为止：最后一条为 run #4（`be573e0`）；此后纯文档提交触发的新运行不再逐条登记，代码或配置变更触发的运行仍按实际结果登记。
 
 ---
 
@@ -327,4 +328,4 @@ powershell -ExecutionPolicy Bypass -File scripts\make-smoke-fixtures.ps1
 | Agent Skill 全链路 | 未测试 |
 | UI E2E | 未测试（V1.0 范围外） |
 | 版本一致性脚本 | 通过（本地 + 2026-12-04 CI） |
-| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 三次 GitHub Actions 运行，`rust` / `frontend` / `versions` 均全绿，见 §9.1） |
+| CI（依赖树 / 测试 / 版本） | 通过（2026-12-04 四次 GitHub Actions 运行，`rust` / `frontend` / `versions` 均全绿，见 §9.1；此后纯文档提交不逐条登记） |

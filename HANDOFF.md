@@ -13,7 +13,7 @@
 
 Windows 桌面图片浏览器 + 独立 CLI + Agent Skill，Tauri 2 + Rust，桌面与 CLI 共用一个核心。承诺：不修改、不移动、不上传原图；桌面与 CLI 对同一文件返回完全一致的格式与尺寸。
 
-V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动与单实例转发已回归。代码已进 git，私有仓库 `https://github.com/firehuzi/image-viewer` 已推送，GitHub Actions 前三次运行全绿；`info` / `open` 路径契约偏差已修复，宿主机 `cargo test` 93/93 通过。仍未完成：代码签名、Agent Skill 真实全链路、安装升级/卸载/MSI 验证。
+V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动与单实例转发已回归。代码已进 git，私有仓库 `https://github.com/firehuzi/image-viewer` 已推送，GitHub Actions 前四次运行全绿；`info` / `open` 路径契约偏差已修复，宿主机 `cargo test` 93/93 通过。仍未完成：代码签名、Agent Skill 真实全链路、安装升级/卸载/MSI 验证。
 
 ---
 
@@ -48,10 +48,10 @@ V1.0 功能已可用，安装包已生成并在本机安装，`open` 冷启动�
 
 **2026-12-04 交付收尾（git / GitHub / CI）。**
 
-- 提交顺序：`c2e6d36`（首次，141 文件）→ `8549614`（填 `tool.json.repo`、记录 run #1）→ `d530a0a`（补 run #2 记录）；三次都已推送到私有仓库 `https://github.com/firehuzi/image-viewer`，本地与 `origin/main` 同为 `d530a0a`。
-- `.github/workflows/ci.yml` 三个 job（rust / frontend / versions）；run #1（`c2e6d36`）、run #2（`8549614`）与 run #3（`d530a0a`）均全绿，链接见 `TESTING.md` §9.1。
+- 提交顺序：`c2e6d36`（首次，141 文件）→ `8549614`（填 `tool.json.repo`、记录 run #1）→ `d530a0a`（记录 run #2）→ `be573e0`（记录 run #3）；均已推送到私有仓库 `https://github.com/firehuzi/image-viewer`。
+- `.github/workflows/ci.yml` 三个 job（rust / frontend / versions）；run #1（`c2e6d36`）、run #2（`8549614`）、run #3（`d530a0a`）与 run #4（`be573e0`）均全绿，链接见 `TESTING.md` §9.1。
 - `LICENSE`（MIT）、`tool.json`（1.0.0 / released，`repo` 已填）、`scripts/check-versions.mjs` 已入仓。
-- 本文档的 run #3 记录提交后会触发 run #4；该次仅验证文档提交，代码范围未变化。
+- CI 逐条登记到此为止：最后记录为 run #4（`be573e0`）。此后纯文档提交触发的新运行不再登记；代码或配置变更仍按实际结果更新。
 
 ---
 
@@ -130,8 +130,8 @@ cargo test --lib
 | `open` 冷启动 | 通过 | 进程数 0→1，JSON success |
 | `open` 单实例转发 | 通过 | 进程数保持 1，窗口置前，切到目标图 |
 | 版本 | 1.0.0 | CLI 与安装版 `ProductVersion` 一致 |
-| CI（GitHub Actions） | 前三次全绿 | run #1 / #2 / #3，2026-12-04，见 `TESTING.md` §9.1 |
-| git / 远端 | 已推送 | run #3 对应 `d530a0a`；本文提交后由 run #4 继续验证；`origin` = `https://github.com/firehuzi/image-viewer`（私有） |
+| CI（GitHub Actions） | 前四次全绿 | run #1 / #2 / #3 / #4，2026-12-04，见 `TESTING.md` §9.1；此后纯文档提交不逐条登记 |
+| git / 远端 | 已推送 | 最后记录 run #4 对应 `be573e0`；`origin` = `https://github.com/firehuzi/image-viewer`（私有） |
 
 打包产物（2026-12-03 构建；2026-12-04 的路径改动未重新打包）：
 
@@ -231,7 +231,7 @@ contact-sheet 100           284.0 ms
 - `tool.json` 更新为 `1.0.0 / released`，`entry.desktop` 改为 `image-viewer-desktop.exe`；`repo` 指向 `https://github.com/firehuzi/image-viewer`。
 - `scripts/check-versions.mjs`：校验四处版本一致，本地已跑通（并验证过不一致会退出 1）。
 - `.github/workflows/ci.yml`：rust（`cargo test` + 依赖树无 tauri）、frontend（`npm ci` / `test` / `build`）、versions 三个任务。
-- GitHub 私有仓库已建立并推送 `main`；三次 Actions 运行（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041) / [run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991) / [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301)）三个 job 均全绿。
+- GitHub 私有仓库已建立并推送 `main`；四次 Actions 运行（[run #1](https://github.com/firehuzi/image-viewer/actions/runs/47279680041) / [run #2](https://github.com/firehuzi/image-viewer/actions/runs/47280183991) / [run #3](https://github.com/firehuzi/image-viewer/actions/runs/47280887301) / [run #4](https://github.com/firehuzi/image-viewer/actions/runs/47282035215)）三个 job 均全绿。
 
 仍待处理：
 
@@ -327,8 +327,8 @@ Remove-Item Env:IMAGE_VIEWER_DESKTOP -ErrorAction SilentlyContinue
 ## 11. 新会话开场
 
 1. 读本文件；读 `docs/SPEC_V1.1.md`（至少 §0、§4、§6、§8、§9、§15、§16、§17）；需要细节时读五份文档与 `REPORT_V1.0.md`。
-2. **先看工作区是否干净：** run #3 对应提交 `d530a0a`；本文提交到 `origin/main` 后会触发 run #4。开工先跑 `git status`，不要把模板或未确认的外部改动一起提交。
-3. 基线：`cargo test` 93（2026-12-04 宿主机实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；Vitest 与 parity 是 2026-12-03 记录，需要时重跑。CI run #1 / #2 / #3 均全绿，见 `TESTING.md` §9.1。
+2. **先看工作区是否干净：** 最后记录的提交是 `be573e0`（run #4）；此后纯文档提交触发的新运行不逐条登记。开工先跑 `git status`，不要把模板或未确认的外部改动一起提交。
+3. 基线：`cargo test` 93（2026-12-04 宿主机实测）、`npm run test` 44、`cd src-tauri && cargo test --lib` 3；Vitest 与 parity 是 2026-12-03 记录，需要时重跑。CI run #1–#4 均全绿（此后纯文档提交不逐条登记），见 `TESTING.md` §9.1。
 4. 当前状态：Phase 0–6 完成；Phase 7 交付完成（打包、NSIS 安装、`open` 回归、文档/报告、路径修复、LICENSE、`tool.json`、版本脚本、git、GitHub、CI）。剩余见 §7。
 5. 下一步优先级：代码签名（需要证书）> Agent Skill 真实全链路 > 安装升级/卸载/MSI 与 ACL。不要重复已完成项。
 6. 改 `src-tauri` 的 path 依赖时记住相对 `src-tauri` 是 `../../../crates/...`；单实例插件必须第一个注册。
